@@ -9,11 +9,14 @@
 
 ## Option A — Overleaf (recommandé, zéro installation)
 1. Aller sur https://www.overleaf.com → *New Project* → *Upload Project*.
-2. Téléverser `rapport.tex` **et** le dossier `../figures/` (ou ajuster le chemin de la figure).
-3. Moteur : **pdfLaTeX**. Cliquer *Recompile*.
+2. Téléverser `rapport.tex` **et** `architecture.png` (déjà présent dans ce dossier).
+3. **(Optionnel) Logos de la page de titre** : ajouter `images.png` (logo EMSI) et
+   `honoris.jpg` (logo Honoris) dans le même dossier. S'ils sont absents, le rapport compile
+   quand même (un texte de repli s'affiche à la place grâce à `\IfFileExists`).
+4. Moteur : **pdfLaTeX**. Cliquer *Recompile*.
 
-Astuce chemin figure : sur Overleaf, place `before_after_bars.png` à côté du `.tex` et remplace
-`../figures/before_after_bars.png` par `before_after_bars.png`.
+> Le graphique avant/après est tracé **nativement en LaTeX** (pgfplots), aucune image requise.
+> Le schéma d'architecture utilise `architecture.png` (fourni ici).
 
 ## Option B — MiKTeX / TeX Live local
 ```powershell

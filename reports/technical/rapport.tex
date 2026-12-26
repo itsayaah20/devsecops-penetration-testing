@@ -8,6 +8,8 @@
 \usepackage{geometry}
 \geometry{margin=2.3cm}
 \usepackage{graphicx}
+% Resolve images from either the project root or the technical directory.
+\graphicspath{{technical/}{./}{../figures/}}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{xcolor}
@@ -17,8 +19,14 @@
 \usepackage{enumitem}
 \usepackage{listings}
 \usepackage{caption}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[most]{tcolorbox}
 
 \definecolor{emsigreen}{RGB}{0,135,62}
+\definecolor{emsiblue}{RGB}{0,64,128}
+\definecolor{emsired}{RGB}{204,0,25}
 \definecolor{crit}{RGB}{209,73,91}
 \definecolor{good}{RGB}{42,157,143}
 \definecolor{codebg}{RGB}{245,245,245}
@@ -26,7 +34,7 @@
 \hypersetup{colorlinks=true,linkcolor=emsigreen,urlcolor=emsigreen,citecolor=emsigreen}
 
 \pagestyle{fancy}\fancyhf{}
-\lhead{\small DevSecOps Penetration Testing — CI/CD}
+\lhead{\small DevSecOps Penetration Testing --- CI/CD}
 \rhead{\small EMSI 5CIR}
 \cfoot{\thepage}
 
@@ -38,23 +46,62 @@
 % ===================== Page de titre =====================
 \begin{document}
 \begin{titlepage}
-\centering
-\vspace*{1.5cm}
-{\Large\textbf{École Marocaine des Sciences de l'Ingénieur}}\\[0.2cm]
-{\large 5CIR — Ethical Hacking \& Pentesting}\\[2cm]
-{\color{emsigreen}\rule{\linewidth}{1.5pt}}\\[0.5cm]
-{\huge\bfseries DevSecOps Penetration Testing}\\[0.4cm]
-{\LARGE Audit avancé d'une infrastructure CI/CD}\\[0.3cm]
-{\color{emsigreen}\rule{\linewidth}{1.5pt}}\\[1.5cm]
-{\large\textit{Sujet 9 — Audit, exploitation contrôlée, durcissement}}\\[0.3cm]
-{\large\textit{et intégration DevSecOps (GitHub Actions)}}\\[2.5cm]
-\begin{tabular}{rl}
-\textbf{Laboratoire :} & CI/CD Goat (OWASP Top 10 CI/CD)\\[0.2cm]
-\textbf{Outils :} & Gitleaks, Semgrep, Trivy, Docker, GitHub Actions\\[0.2cm]
-\textbf{Date :} & \today\\
-\end{tabular}
-\vfill
-{\small Document technique — preuves dans le dépôt du projet (\texttt{evidence/}, \texttt{security/}).}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[emsiblue] ([xshift=0.85cm]current page.north west) rectangle ([xshift=1.2cm,yshift=1.9cm]current page.south west);
+  \fill[emsired] ([xshift=0.55cm,yshift=1.0cm]current page.south west) rectangle ([xshift=1.5cm,yshift=1.9cm]current page.south west);
+\end{tikzpicture}
+
+\vspace*{1.2cm}
+\begin{center}
+  % Les logos s'affichent s'ils sont présents dans reports/technical/ (sinon, texte de repli).
+  \IfFileExists{images.png}{\includegraphics[height=1.15cm]{images.png}}{{\bfseries\color{emsigreen}EMSI}}\hfill
+  \IfFileExists{honoris.jpg}{\includegraphics[height=1.15cm]{honoris.jpg}}{{\bfseries HONORIS United Universities}}
+\end{center}
+
+\vspace{1.8cm}
+\begin{center}
+  {\LARGE\bfseries Rapport de Projet  (PFA)\par}
+  \vspace{0.35em}
+  {\Large\bfseries 5\textsuperscript{e} année -- Cybersécurité \& Infra. Réseaux\par}
+  \vspace{0.42em}
+  {\itshape Filière : Cybersécurité \& Infrastructure Réseaux\par}
+\end{center}
+
+\vspace{0.91cm}
+{\color{gray!50}\hrule height 0.6pt}
+\vspace{0.63cm}
+\begin{center}
+  {\LARGE\bfseries\color{emsiblue} DevSecOps Penetration Testing\par}
+  \vspace{0.49em}
+  {\large Audit avancé d'une infrastructure CI/CD\par}
+  \vspace{0.21em}
+  {\large exploitation contrôlée, durcissement et intégration DevSecOps\par}
+  \vspace{0.21em}
+  {\large\itshape Laboratoire CI/CD Goat -- OWASP Top 10 CI/CD\par}
+\end{center}
+\vspace{0.63cm}
+{\color{gray!50}\hrule height 0.6pt}
+
+\vspace{0.91cm}
+\begin{tcolorbox}[enhanced,colback=white,colframe=emsiblue,boxrule=0.9pt,arc=4pt,left=8pt,right=8pt,top=8pt,bottom=8pt]
+\begin{minipage}[t]{0.47\linewidth}
+  \textbf{Encadrée par :}\\[0.3em]
+  Pr. Zaineb Machroh
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}
+  \raggedleft
+  \textbf{Réalisée par :}\\[0.3em]
+  Aya BELKHAOUAD\\
+  Othmane ABIDI\\
+  5\textsuperscript{e} année -- 5CIR-5
+\end{minipage}
+\end{tcolorbox}
+
+\vspace{0.77cm}
+\begin{center}
+  \textbf{Année universitaire :} 2026--2027
+\end{center}
 \end{titlepage}
 
 \tableofcontents
@@ -100,10 +147,13 @@ contrainte de mémoire (\textbf{$\approx$7,6~Go de RAM Docker}), le déploiement
 \textbf{stack cœur de 6 conteneurs} (solution de repli documentée), le conteneur GitLab
 Omnibus ($\approx$4~Go) étant écarté sans impacter les scénarios visés.
 
-\begin{figure}[h]\centering
-\includegraphics[width=\linewidth]{../figures/architecture.png}
-\caption{Architecture du laboratoire CI/CD Goat (stack cœur) et distinction avec le pipeline
-DevSecOps GitHub Actions.}
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{architecture.png}
+\caption{Architecture du laboratoire CI/CD Goat (stack cœur, à gauche) et distinction avec le
+pipeline DevSecOps GitHub Actions (le contrôle construit, à droite). Les flèches représentent
+les flux (webhook, SSH, déploiement) et \texttt{prod} est mis en évidence comme conteneur
+privilégié.}
+\label{fig:archi}
 \end{figure}
 
 \begin{table}[h]\centering\small
@@ -125,7 +175,7 @@ prod & Lighttpd + Docker-in-Docker (\risk{privileged}) & 8008 / 2222\\
 \noindent\textbf{Frontières de confiance} principales : hôte$\leftrightarrow$conteneurs,
 Gitea$\rightarrow$Jenkins (webhooks), serveur$\leftrightarrow$agent, Jenkins$\rightarrow$prod,
 conteneur privilégié$\leftrightarrow$hôte, pipelines$\leftrightarrow$secrets et dépendances.
-(Schéma détaillé : \texttt{docs/architecture.md}.)
+(Schéma détaillé et version Mermaid : \texttt{docs/architecture.md}.)
 
 % ===================== 5. Méthodologie =====================
 \section{Méthodologie}
@@ -187,7 +237,7 @@ AT-08 & Images vulnérables & Vérifié (1161) & \risk{Critique}\\
 \caption{Synthèse des scénarios (Phase C).}
 \end{table}
 
-\noindent\textbf{Exemple — PPE (AT-02).} Le dépôt \textit{white-rabbit} contient un
+\noindent\textbf{Exemple --- PPE (AT-02).} Le dépôt \textit{white-rabbit} contient un
 \texttt{Jenkinsfile} exécuté par le pipeline :
 \begin{lstlisting}
 stage ('Install_Requirements') { steps { sh """
@@ -233,9 +283,53 @@ Contrôles de sécurité actifs & 0 & 7 & \textbf{\color{good}+7}\\
 \caption{Résultats mesurés (\texttt{scripts/compare\_security.py}).}
 \end{table}
 
-\begin{figure}[h]\centering
-\includegraphics[width=0.95\linewidth]{../figures/before_after_bars.png}
-\caption{Comparaison BEFORE/AFTER des findings par catégorie.}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.95\linewidth,
+  height=7.2cm,
+  ybar,
+  bar width=9pt,
+  ymin=0,
+  ymax=60,
+  symbolic x coords={Secrets Gitleaks,SAST Semgrep,Dépendances Trivy,Critiques Trivy,Docker Trivy,Secrets Trivy},
+  xtick=data,
+  x tick label style={align=center,font=\scriptsize},
+  ytick={0,10,20,30,40,50,60},
+  ylabel={Nombre de findings},
+  ylabel style={font=\small},
+  ymajorgrids=true,
+  grid style={gray!25},
+  axis line style={gray!60},
+  tick style={gray!60},
+  legend style={at={(0.5,1.02)},anchor=south,legend columns=2,draw=none,font=\small},
+  legend cell align=left,
+  nodes near coords,
+  every node near coord/.append style={font=\scriptsize},
+  enlarge x limits=0.16,
+]
+\addplot[fill=emsired,draw=emsired] coordinates {
+  (Secrets Gitleaks,2)
+  (SAST Semgrep,14)
+  (Dépendances Trivy,51)
+  (Critiques Trivy,3)
+  (Docker Trivy,4)
+  (Secrets Trivy,3)
+};
+\addlegendentry{Avant}
+\addplot[fill=good,draw=good] coordinates {
+  (Secrets Gitleaks,0)
+  (SAST Semgrep,0)
+  (Dépendances Trivy,25)
+  (Critiques Trivy,0)
+  (Docker Trivy,0)
+  (Secrets Trivy,0)
+};
+\addlegendentry{Après}
+\end{axis}
+\end{tikzpicture}
+\caption{Comparaison avant/après des findings par catégorie. Les catégories critiques sont un sous-ensemble des vulnérabilités de dépendances et ne doivent pas être additionnées à ce total.}
+\label{fig:before-after}
 \end{figure}
 
 % ===================== 12. Limites =====================
