@@ -59,14 +59,6 @@ reports/          Rapports techniques et comparatif avant/après
 docs/             architecture, méthodologie, scénarios, remédiation, résultats
 ```
 
-## Avancement
-- [x] **Phase A** — Déploiement + inventaire + architecture du lab
-- [x] **Phase B** — Reconnaissance et audit (Gitleaks + Semgrep + Trivy)
-- [x] **Phase C** — Exploitation contrôlée (8 scénarios OWASP CI/CD, 7 vérifiés)
-- [x] **Phase D** — Durcissement / remédiation
-- [x] **Phase E** — Pipeline GitHub Actions DevSecOps (**vert** ✅, 4 jobs)
-- [x] **Méthodo BEFORE/AFTER** (mesurée) + rapport LaTeX + slides + script vidéo
-
 > Pipeline en exécution réelle : onglet **Actions** du dépôt (déclenché à chaque push).
 > Rapports Semgrep/Trivy disponibles en **artefacts** de chaque run.
 
