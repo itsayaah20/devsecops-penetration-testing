@@ -1,0 +1,7 @@
+# Recon Phase C - Sat Dec 26 21:05:08 MST 2026
+## Privilèges alice (Jenkins)
+- /script (console Groovy): 403 (refusé)
+- /manage/credentials: 404 (refusé)
+## Surface PPE
+- Dépôt white-rabbit: Jenkinsfile à la racine, exécute sh/pip/pytest depuis le repo
+- Pipeline Jenkins associé: wonderland-white-rabbit (multibranch)

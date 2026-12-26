@@ -1,0 +1,35 @@
+# ============================================================================
+# SÉCURITÉ — ne JAMAIS committer :
+# ============================================================================
+# Le laboratoire vulnérable complet (règle §9.12 : ne pas pousser une infra
+# vulnérable sur un dépôt public). On garde le compose "cœur" et nos docs, mais
+# pas le clone complet de CICD Goat (il est public chez l'éditeur de toute façon).
+infrastructure/cicd-goat/
+
+# Secrets réels éventuels / fichiers d'environnement
+*.env
+.env
+# Exception : fichier de démo volontairement vulnérable (secrets FICTIFS) — dépôt privé
+!vulnerable-environment/deploy.env
+*.pem
+*.key
+id_rsa*
+**/credentials
+**/secrets.*
+
+# Rapports bruts volumineux (régénérables) — on versionne les synthèses, pas forcément le JSON brut
+# (décommenter si besoin)
+# security/**/*.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Outils / divers
+.DS_Store
+Thumbs.db
+*.log
+scratch_*

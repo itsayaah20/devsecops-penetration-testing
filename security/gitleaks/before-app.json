@@ -1,0 +1,42 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 10,
+  "EndLine": 10,
+  "StartColumn": 2,
+  "EndColumn": 44,
+  "Match": "JWT_SECRET=0123456789abcdef0123456789abcdef",
+  "Secret": "0123456789abcdef0123456789abcdef",
+  "File": "/scan/deploy.env",
+  "SymlinkFile": "",
+  "Commit": "",
+  "Entropy": 4,
+  "Author": "",
+  "Email": "",
+  "Date": "",
+  "Message": "",
+  "Tags": [],
+  "Fingerprint": "/scan/deploy.env:generic-api-key:10"
+ },
+ {
+  "RuleID": "slack-webhook-url",
+  "Description": "Discovered a Slack Webhook, which could lead to unauthorized message posting and data leakage in Slack channels.",
+  "StartLine": 9,
+  "EndLine": 9,
+  "StartColumn": 16,
+  "EndColumn": 92,
+  "Match": "https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+  "Secret": "https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+  "File": "/scan/deploy.env",
+  "SymlinkFile": "",
+  "Commit": "",
+  "Entropy": 3.4009645,
+  "Author": "",
+  "Email": "",
+  "Date": "",
+  "Message": "",
+  "Tags": [],
+  "Fingerprint": "/scan/deploy.env:slack-webhook-url:9"
+ }
+]

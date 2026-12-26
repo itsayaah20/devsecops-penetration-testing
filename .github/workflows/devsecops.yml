@@ -1,0 +1,116 @@
+# ============================================================================
+# Pipeline DevSecOps — NOTRE propre contrôle de sécurité (≠ laboratoire CICD Goat).
+# Intègre : détection de secrets (Gitleaks), SAST (Semgrep), analyse des
+# dépendances et des configurations/Dockerfile (Trivy). Résultats remontés dans
+# l'onglet "Security > Code scanning" via SARIF.
+#
+# Bonnes pratiques appliquées (Sujet 9, Phase E) :
+#  - Permissions au moindre privilège (contents: read par défaut).
+#  - Actions tierces ÉPINGLÉES à un SHA de commit vérifié (anti-supply-chain).
+#  - Gestion des échecs selon la criticité (gate bloquant sur CRITICAL/HIGH).
+#  - Jamais de secret réel dans le dépôt (vérifié par le job Gitleaks lui-même).
+# ============================================================================
+name: DevSecOps Security Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+# Moindre privilège par défaut pour TOUT le workflow
+permissions:
+  contents: read
+
+env:
+  # Chemin de l'application réellement livrée (durcie). Pour démontrer la
+  # détection, pointer temporairement vers "vulnerable-environment".
+  APP_PATH: hardened-environment
+
+jobs:
+  # --------------------------------------------------------------------------
+  # 1) Détection de secrets sur TOUT le dépôt
+  # --------------------------------------------------------------------------
+  secrets-gitleaks:
+    name: Secrets (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # historique complet pour scanner les commits passés
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # --------------------------------------------------------------------------
+  # 2) SAST avec Semgrep (règles auto) -> SARIF
+  # --------------------------------------------------------------------------
+  sast-semgrep:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # requis pour l'upload SARIF
+    container:
+      image: semgrep/semgrep:1.97.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Semgrep scan (SARIF)
+        run: semgrep scan --config=auto --sarif --output=semgrep.sarif ${{ env.APP_PATH }} || true
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@85fbd84f16fa50e45d9220231f4d97196476e3bf # codeql-bundle-v2.27.7
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+
+  # --------------------------------------------------------------------------
+  # 3) Dépendances + secrets + misconfig (Trivy fs) -> SARIF (rapport complet)
+  # --------------------------------------------------------------------------
+  deps-trivy:
+    name: Dépendances/Config (Trivy)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Trivy filesystem (report, non bloquant)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: ${{ env.APP_PATH }}
+          scanners: vuln,secret,misconfig
+          format: sarif
+          output: trivy.sarif
+          exit-code: '0' # ce run REMONTE tout, ne bloque pas
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@85fbd84f16fa50e45d9220231f4d97196476e3bf # codeql-bundle-v2.27.7
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-fs
+
+  # --------------------------------------------------------------------------
+  # 4) GATE bloquant selon la criticité : échoue si CRITICAL/HIGH
+  # --------------------------------------------------------------------------
+  severity-gate:
+    name: Gate criticité (CRITICAL/HIGH)
+    runs-on: ubuntu-latest
+    needs: [ deps-trivy ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Trivy gate (échoue sur CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: ${{ env.APP_PATH }}
+          scanners: vuln,misconfig
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: table
+          exit-code: '1' # BLOQUE le pipeline si une faille corrigeable CRITICAL/HIGH subsiste

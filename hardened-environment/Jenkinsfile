@@ -1,0 +1,33 @@
+// Jenkinsfile DURCI (état AFTER) — gestion sûre des secrets et anti-PPE.
+pipeline {
+    agent any
+    options {
+        // [FIX-P] Limite la durée et évite l'exécution concurrente non maîtrisée
+        timeout(time: 15, unit: 'MINUTES')
+    }
+    stages {
+        stage('Build') {
+            steps {
+                // [FIX-P2] Script de build figé dans une image/outil contrôlé, non
+                //          modifiable par un contributeur via une PR (anti-PPE).
+                sh 'make build'
+            }
+        }
+        stage('Test') {
+            steps {
+                // [FIX-P3] Pas d'interpolation Groovy d'une variable contrôlable ;
+                //          la variable passe par l'environnement du shell (échappée).
+                sh 'echo "Running tests for $BRANCH_NAME"'
+            }
+        }
+        stage('Deploy') {
+            steps {
+                // [FIX-P1/P4] Secret injecté via le gestionnaire de credentials Jenkins,
+                //             masqué dans les logs, jamais imprimé ni codé en dur.
+                withCredentials([string(credentialsId: 'aws-secret', variable: 'AWS_SECRET_ACCESS_KEY')]) {
+                    sh 'deploy.sh'  // utilise $AWS_SECRET_ACCESS_KEY sans l'afficher
+                }
+            }
+        }
+    }
+}

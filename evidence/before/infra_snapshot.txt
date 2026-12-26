@@ -1,0 +1,19 @@
+# Etat BEFORE - Sat Dec 26 20:37:52 MST 2026
+
+## docker compose ps
+NAME             STATUS                   PORTS
+ctfd             Up 2 minutes             0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+gitea            Up 2 minutes             0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+jenkins-agent    Up 2 minutes             22/tcp
+jenkins-server   Up 2 minutes             0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp, 0.0.0.0:50000->50000/tcp, [::]:50000->50000/tcp
+localstack       Up 2 minutes (healthy)   4510-4559/tcp, 4566/tcp, 5678/tcp
+prod             Up 2 minutes             0.0.0.0:2222->22/tcp, [::]:2222->22/tcp, 0.0.0.0:8008->80/tcp, [::]:8008->80/tcp
+
+## docker stats (snapshot)
+NAME             MEM USAGE / LIMIT     CPU %
+localstack       387.9MiB / 7.625GiB   28.90%
+gitea            363.5MiB / 7.625GiB   0.36%
+prod             37MiB / 7.625GiB      0.15%
+jenkins-server   2.235GiB / 7.625GiB   0.95%
+jenkins-agent    295.4MiB / 7.625GiB   0.69%
+ctfd             119MiB / 7.625GiB     0.03%

@@ -1,0 +1,65 @@
+{
+  "secrets_gitleaks": {
+    "label": "Secrets détectés (Gitleaks)",
+    "before": 2,
+    "after": 0,
+    "reduction_pct": 100.0,
+    "before_by_severity": {
+      "secret": 2
+    },
+    "after_by_severity": {
+      "secret": 0
+    }
+  },
+  "sast_semgrep": {
+    "label": "Findings SAST (Semgrep)",
+    "before": 14,
+    "after": 0,
+    "reduction_pct": 100.0,
+    "before_by_severity": {
+      "ERROR": 11,
+      "WARNING": 3
+    },
+    "after_by_severity": {}
+  },
+  "deps_trivy": {
+    "label": "Vulnérabilités dépendances (Trivy)",
+    "before": 51,
+    "after": 25,
+    "reduction_pct": 51.0,
+    "before_by_severity": {
+      "HIGH": 21,
+      "LOW": 5,
+      "MEDIUM": 22,
+      "CRITICAL": 3
+    },
+    "after_by_severity": {
+      "LOW": 3,
+      "MEDIUM": 13,
+      "HIGH": 9
+    }
+  },
+  "docker_trivy": {
+    "label": "Problèmes Docker / misconfig (Trivy)",
+    "before": 4,
+    "after": 0,
+    "reduction_pct": 100.0,
+    "before_by_severity": {
+      "HIGH": 1,
+      "LOW": 1,
+      "CRITICAL": 2
+    },
+    "after_by_severity": {}
+  },
+  "secrets_trivy": {
+    "label": "Secrets détectés (Trivy)",
+    "before": 3,
+    "after": 0,
+    "reduction_pct": 100.0,
+    "before_by_severity": {
+      "CRITICAL": 2,
+      "MEDIUM": 1
+    },
+    "after_by_severity": {}
+  }
+}

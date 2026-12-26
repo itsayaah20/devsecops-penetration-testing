@@ -1,0 +1,30 @@
+// Jenkinsfile VOLONTAIREMENT vulnérable (état BEFORE)
+// Illustre PPE (Poisoned Pipeline Execution) et une mauvaise gestion des secrets.
+pipeline {
+    agent any
+    environment {
+        // [VULN-P1] Secret en clair dans l'environnement du pipeline
+        AWS_SECRET_ACCESS_KEY = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+    }
+    stages {
+        stage('Build') {
+            steps {
+                // [VULN-P2] PPE : exécution d'un script versionné et modifiable par un contributeur
+                //           (un attaquant modifiant ce fichier via une PR exécute du code sur l'agent)
+                sh 'bash ./ci/build.sh'
+            }
+        }
+        stage('Test') {
+            steps {
+                // [VULN-P3] Interpolation Groovy d'une variable contrôlable -> injection
+                sh "echo Running tests for ${env.BRANCH_NAME}"
+            }
+        }
+        stage('Deploy') {
+            steps {
+                // [VULN-P4] Impression d'un secret dans les logs
+                sh 'echo "Deploying with key $AWS_SECRET_ACCESS_KEY"'
+            }
+        }
+    }
+}
