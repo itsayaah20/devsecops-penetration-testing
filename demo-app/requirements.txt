@@ -1,5 +1,3 @@
-# App de DÉMONSTRATION pour la branche demo/pipeline-fail-pass.
-# Vulnérabilité SYNTHÉTIQUE et contrôlée : PyYAML 5.1 porte 3 CVE CRITICAL corrigeables
-# (CVE-2019-20477, CVE-2020-14343, CVE-2020-1747). Aucun secret. Sert à prouver que le gate
-# du pipeline BLOQUE sur CRITICAL, puis PASSE une fois la version corrigée.
-PyYAML==5.1
+# Correction de la vulnérabilité synthétique : PyYAML mis à jour vers une version corrigée.
+# Les 3 CVE CRITICAL (CVE-2019-20477, CVE-2020-14343, CVE-2020-1747) sont résolues -> le gate passe.
+PyYAML==6.0.2
