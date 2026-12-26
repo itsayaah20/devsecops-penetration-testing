@@ -67,6 +67,17 @@ Voir `docs/attack-scenarios.md`.
 | Actions épinglées par SHA | ❌ | ✅ |
 | **Total contrôles actifs** | **0** | **7** |
 
+## 4bis. Démonstration pipeline fail → pass (P5) — **[CI]**
+Preuve que le gate bloque réellement une vulnérabilité critique, puis laisse passer la correction
+(branche dédiée `demo/pipeline-fail-pass`, vulnérabilité **synthétique** PyYAML, aucun secret) :
+
+| Exécution | PyYAML | Gate CRITICAL | Résultat |
+|---|---|---|---|
+| 1 — vulnérable | 5.1 | **ÉCHEC** (3 CVE : CVE-2019-20477, CVE-2020-14343, CVE-2020-1747) | pipeline rouge |
+| 2 — corrigé | 6.0.2 | **SUCCÈS** | pipeline vert |
+
+> Preuves : `evidence/pipeline-demo/` (logs des deux exécutions + URLs). `main` reste inchangée.
+
 ## 5. Synthèse
 Le durcissement supprime la totalité des secrets exposés, des findings SAST, des misconfig
 Docker et des vulnérabilités **critiques** de dépendances sur l'application de démonstration,

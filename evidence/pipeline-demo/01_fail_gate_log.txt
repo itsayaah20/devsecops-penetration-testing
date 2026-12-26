@@ -1,0 +1,9 @@
+CVE-2019-20477
+CVE-2020-14343
+CVE-2020-1747
+Process completed with exit code 1.
+PyYAML
+Total: 3
+cve-2019-20477
+cve-2020-14343
+cve-2020-1747

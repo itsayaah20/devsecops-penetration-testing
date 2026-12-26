@@ -1,0 +1,7 @@
+# DEMO PIPELINE - EXECUTION 1 (FAIL)
+Run ID: 52022796066
+URL: https://github.com/itsayaah20/devsecops-penetration-testing/actions/runs/52022796066
+Branche: demo/pipeline-fail-pass (commit vulnérable, PyYAML==5.1)
+Conclusion globale: failure
+Jobs: Gitleaks=success, Semgrep=success, Trivy=success, Gate CRITICAL=FAILURE
+Cause: 3 CVE CRITICAL corrigeables sur PyYAML 5.1 -> gate exit-code 1
