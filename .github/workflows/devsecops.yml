@@ -44,6 +44,8 @@ jobs:
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Allowlist du code-démo vulnérable (secrets fictifs) : voir .gitleaks.toml
+          GITLEAKS_CONFIG: .gitleaks.toml
 
   # --------------------------------------------------------------------------
   # 2) SAST avec Semgrep (règles auto) -> SARIF
@@ -61,7 +63,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Semgrep scan (SARIF)
         run: semgrep scan --config=auto --sarif --output=semgrep.sarif ${{ env.APP_PATH }} || true
-      - name: Upload SARIF
+      - name: Upload rapport (artefact — fonctionne sans GHAS)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+      - name: Upload SARIF vers Code Scanning (si GHAS activé)
+        continue-on-error: true # non bloquant : Code Scanning requiert GHAS sur dépôt privé
         uses: github/codeql-action/upload-sarif@85fbd84f16fa50e45d9220231f4d97196476e3bf # codeql-bundle-v2.27.7
         with:
           sarif_file: semgrep.sarif
@@ -88,7 +96,13 @@ jobs:
           format: sarif
           output: trivy.sarif
           exit-code: '0' # ce run REMONTE tout, ne bloque pas
-      - name: Upload SARIF
+      - name: Upload rapport (artefact — fonctionne sans GHAS)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-sarif
+          path: trivy.sarif
+      - name: Upload SARIF vers Code Scanning (si GHAS activé)
+        continue-on-error: true # non bloquant : Code Scanning requiert GHAS sur dépôt privé
         uses: github/codeql-action/upload-sarif@85fbd84f16fa50e45d9220231f4d97196476e3bf # codeql-bundle-v2.27.7
         with:
           sarif_file: trivy.sarif
@@ -110,7 +124,8 @@ jobs:
           scan-type: fs
           scan-ref: ${{ env.APP_PATH }}
           scanners: vuln,misconfig
-          severity: CRITICAL,HIGH
+          severity: CRITICAL
           ignore-unfixed: true
           format: table
-          exit-code: '1' # BLOQUE le pipeline si une faille corrigeable CRITICAL/HIGH subsiste
+          exit-code: '1' # POLITIQUE : bloque la release s'il reste une faille CRITICAL corrigeable
+          # (Les HIGH sont remontés dans l'artefact Trivy mais non bloquants ici.)

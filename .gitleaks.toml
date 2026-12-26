@@ -1,0 +1,15 @@
+# Configuration Gitleaks du projet.
+# On étend les règles par défaut et on met en allowlist le dossier de DÉMONSTRATION
+# volontairement vulnérable : ses "secrets" sont FICTIFS et servent à prouver la détection
+# (état BEFORE). La CI protège l'application réellement livrée (hardened-environment),
+# pas le matériel pédagogique.
+title = "Projet DevSecOps CI/CD - config Gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fichiers de démonstration vulnérables (hors application livrée)"
+paths = [
+  '''vulnerable-environment/.*''',
+]
