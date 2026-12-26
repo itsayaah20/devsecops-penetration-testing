@@ -1,0 +1,7 @@
+# DEMO PIPELINE - EXECUTION 2 (PASS)
+Run ID: 52023132303
+URL: https://github.com/itsayaah20/devsecops-penetration-testing/actions/runs/52023132303
+Branche: demo/pipeline-fail-pass (commit corrigé, PyYAML==6.0.2)
+Conclusion globale: success
+Jobs: Gitleaks=success, Semgrep=success, Trivy=success, Gate CRITICAL=SUCCESS
+La correction (6.0.2) supprime les 3 CVE CRITICAL -> gate exit-code 0.
