@@ -1,6 +1,22 @@
 # Résultats
 
-## 1. Comparaison BEFORE / AFTER (mesurée)
+> **Provenance des données** — deux cibles distinctes, jamais confondues :
+> **[LAB]** = laboratoire CI/CD Goat (audité) · **[APP DÉMO]** = notre application de
+> démonstration (`vulnerable-environment/` → `hardened-environment/`) servant à mesurer le
+> durcissement dans des conditions identiques.
+
+## Versions des outils (reproductibilité)
+| Outil | Version | Image Docker utilisée |
+|---|---|---|
+| Gitleaks | **8.30.1** | `zricethezav/gitleaks:latest` |
+| Semgrep | **1.189.0** | `semgrep/semgrep:latest` |
+| Trivy | **0.77.0** | `aquasec/trivy:latest` |
+
+> ⚠️ Les images sont tirées en `:latest` (non figé) → pour une reproductibilité stricte,
+> épingler par **digest** (`@sha256:...`). Les versions ci-dessus sont celles réellement
+> utilisées lors des mesures de ce rapport (relevées dans les rapports JSON).
+
+## 1. Comparaison BEFORE / AFTER — **[APP DÉMO]** (mesurée)
 
 | Indicateur | Avant | Après | Réduction |
 |---|---:|---:|---:|
@@ -26,7 +42,7 @@
 de 57 %. Les 25 vulnérabilités résiduelles (aucune critique) illustrent honnêtement que la
 gestion des dépendances est un processus continu, d'où le **gate CI** sur CRITICAL/HIGH.
 
-## 2. Mesures de l'audit du laboratoire (recon)
+## 2. Mesures de l'audit du laboratoire — **[LAB]** (recon)
 | Mesure | Valeur | Preuve |
 |---|---|---|
 | Pipelines Jenkins découverts | 9 (dont 7 multibranch) | `evidence/before/jenkins_jobs.txt` |
