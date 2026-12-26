@@ -56,11 +56,14 @@ docs/             architecture, méthodologie, scénarios, remédiation, résult
 
 ## Avancement
 - [x] **Phase A** — Déploiement + inventaire + architecture du lab
-- [~] **Phase B** — Reconnaissance et audit (Gitleaks ✅, Semgrep / Trivy à venir)
-- [ ] **Phase C** — Exploitation contrôlée (scénarios OWASP CI/CD)
-- [ ] **Phase D** — Durcissement / remédiation
-- [ ] **Phase E** — Pipeline GitHub Actions DevSecOps
-- [ ] **Méthodo BEFORE/AFTER** + rapport LaTeX + slides + vidéo
+- [x] **Phase B** — Reconnaissance et audit (Gitleaks + Semgrep + Trivy)
+- [x] **Phase C** — Exploitation contrôlée (8 scénarios OWASP CI/CD, 7 vérifiés)
+- [x] **Phase D** — Durcissement / remédiation
+- [x] **Phase E** — Pipeline GitHub Actions DevSecOps (**vert** ✅, 4 jobs)
+- [x] **Méthodo BEFORE/AFTER** (mesurée) + rapport LaTeX + slides + script vidéo
+
+> Pipeline en exécution réelle : onglet **Actions** du dépôt (déclenché à chaque push).
+> Rapports Semgrep/Trivy disponibles en **artefacts** de chaque run.
 
 ## Limitation d'environnement documentée
 - RAM Docker ~7,6 Go → déploiement **stack cœur** (sans GitLab Omnibus). Voir `docs/architecture.md §2`.
