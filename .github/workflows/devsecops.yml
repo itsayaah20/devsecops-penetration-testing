@@ -24,9 +24,10 @@ permissions:
   contents: read
 
 env:
-  # Chemin de l'application réellement livrée (durcie). Pour démontrer la
-  # détection, pointer temporairement vers "vulnerable-environment".
-  APP_PATH: hardened-environment
+  # BRANCHE DE DÉMO uniquement : on pointe sur demo-app (vulnérabilité synthétique
+  # contrôlée) pour prouver que le gate CRITICAL bloque, puis passe après correction.
+  # Sur main, APP_PATH vaut "hardened-environment".
+  APP_PATH: demo-app
 
 jobs:
   # --------------------------------------------------------------------------
