@@ -17,6 +17,11 @@ d'approvisionnement logicielle ?
 | **CI/CD Goat** (`infrastructure/`) | La **cible** vulnérable auditée et attaquée (laboratoire local). |
 | **Notre pipeline GitHub Actions** (`.github/workflows/`) | Le **contrôle DevSecOps** que nous construisons pour détecter ces failles. |
 
+## Architecture
+![Architecture](reports/figures/architecture.png)
+
+> Détails, Mermaid et frontières de confiance : [docs/architecture.md](docs/architecture.md).
+
 ## État du laboratoire (stack cœur, 6 conteneurs — voir `docs/architecture.md`)
 | Service | URL | Login (lab) |
 |---|---|---|

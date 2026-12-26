@@ -68,6 +68,47 @@ GitLab reste activable séparément via le compose original si nécessaire.
 
 ## 3. Schéma d'architecture
 
+![Architecture du laboratoire CI/CD Goat et du pipeline DevSecOps](../reports/figures/architecture.png)
+
+> Image générée par [`scripts/draw_architecture.py`](../scripts/draw_architecture.py)
+> (versions `reports/figures/architecture.png` et `.svg`).
+
+### Version Mermaid (rendue automatiquement par GitHub)
+
+```mermaid
+flowchart LR
+  subgraph HOST["HÔTE Windows 11 — Docker Desktop (WSL2)"]
+    subgraph NET["Réseau Docker bridge « cicd-goat_goat »"]
+      CTFD["CTFd<br/>défis / flags<br/>:8000"]
+      GITEA["Gitea<br/>dépôts, tokens<br/>:3000"]
+      JS["jenkins-server<br/>pipelines, credentials<br/>:8080"]
+      JA["jenkins-agent<br/>exécution des builds"]
+      LS["localstack<br/>émulateur AWS"]
+      PROD["prod<br/>Lighttpd + DinD<br/>(privileged) :8008/:2222"]
+      GITEA -- "webhook → déclenche" --> JS
+      JS -- "SSH" --> JA
+      JA -- "déploie" --> PROD
+      JA -- "appelle" --> LS
+    end
+  end
+
+  subgraph GH["GitHub Actions — NOTRE contrôle DevSecOps"]
+    direction TB
+    GL["Gitleaks (secrets)"] --> SG["Semgrep (SAST)"] --> TR["Trivy (deps/config)"] --> GATE["Gate — bloque si CRITICAL"]
+  end
+
+  NET -. "détecte ces failles" .-> GH
+
+  classDef risk fill:#D1495B,stroke:#9c2a3a,color:#fff;
+  classDef ci fill:#264653,stroke:#17323d,color:#fff;
+  classDef git fill:#2A9D8F,stroke:#1f7267,color:#fff;
+  class PROD risk;
+  class JS,JA ci;
+  class GITEA git;
+```
+
+### Version ASCII (pour le rapport hors ligne)
+
 ```
                         HÔTE Windows 11 (Docker Desktop / WSL2)
   ┌──────────────────────────────────────────────────────────────────────────┐
