@@ -14,7 +14,7 @@ name: DevSecOps Security Pipeline
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'demo/**' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
