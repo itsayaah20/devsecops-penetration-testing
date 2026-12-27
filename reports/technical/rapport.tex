@@ -746,4 +746,61 @@ severity-gate:
   \url{https://github.com/itsayaah20/devsecops-penetration-testing/actions/runs/52023132303}
 \end{itemize}
 
+\section{Annexe --- Preuves d'exécution du pipeline (fail $\rightarrow$ pass)}
+Cette annexe rassemble les preuves \emph{authentiques} de la démonstration P5 : le \emph{gate} de
+sécurité \textbf{bloque} une vulnérabilité critique synthétique (PyYAML 5.1, aucun secret réel),
+puis \textbf{laisse passer} sa correction (PyYAML 6.0.2). Les données proviennent directement de
+GitHub Actions. La vulnérabilité a été introduite sur la branche dédiée
+\texttt{demo/pipeline-fail-pass} : \textbf{la branche \texttt{main} n'a jamais été modifiée}.
+
+\subsection*{D.1 --- Statut des jobs (données GitHub Actions)}
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Job} & \textbf{Run 1 --- vulnérable} & \textbf{Run 2 --- corrigé}\\
+ & \texttt{52022796066} & \texttt{52023132303}\\
+\midrule
+Secrets (Gitleaks) & \checkmark\ success & \checkmark\ success\\
+SAST (Semgrep) & \checkmark\ success & \checkmark\ success\\
+Dépendances/Config (Trivy) & \checkmark\ success & \checkmark\ success\\
+Gate criticité & \risk{ÉCHEC} & \textbf{\color{good}SUCCÈS}\\
+\midrule
+\textbf{Conclusion globale} & \risk{failure} & \textbf{\color{good}success}\\
+\bottomrule
+\end{tabular}
+\caption{Statut réel des 4 jobs sur les deux exécutions. Seul le \emph{gate} distingue les deux
+runs : il bloque tant qu'une vulnérabilité CRITICAL corrigeable subsiste.}
+\end{table}
+
+\subsection*{D.2 --- Capture du run en échec}
+\begin{figure}[htbp]\centering
+\IfFileExists{demo-fail.png}{\fbox{\includegraphics[width=\linewidth]{demo-fail.png}}}%
+{\textit{(capture \texttt{demo-fail.png} à placer dans \texttt{reports/technical/})}}
+\caption{Run \texttt{52022796066} (GitHub Actions). Les jobs \emph{Secrets}, \emph{SAST} et
+\emph{Dépendances} sont au vert ; seul le \emph{gate} « Gate criticité » échoue. Le log Trivy
+détecte 3 CVE CRITICAL sur PyYAML 5.1 et le job se termine sur \texttt{exit code 1}.}
+\end{figure}
+
+\subsection*{D.3 --- Extraits de journaux}
+\noindent\colorbox{emsired!12}{\textbf{\color{emsired}Run 1 --- ÉCHEC (gate)}}
+\begin{lstlisting}
+requirements.txt (pip)  -  Total: 3 (CRITICAL: 3)
+  PyYAML 5.1  CVE-2019-20477  CRITICAL  (fixed in 5.2)
+  PyYAML 5.1  CVE-2020-14343  CRITICAL  (fixed in 5.4)
+  PyYAML 5.1  CVE-2020-1747   CRITICAL  (fixed in 5.3.1)
+Error: Process completed with exit code 1.
+\end{lstlisting}
+
+\noindent\colorbox{good!18}{\textbf{\color{good}Run 2 --- SUCCÈS (après correction)}}
+\begin{lstlisting}
+# requirements.txt : PyYAML==6.0.2  (les 3 CVE CRITICAL sont corrigees)
+Secrets=success  SAST=success  Trivy=success  Gate=success
+Conclusion: success
+\end{lstlisting}
+
+\noindent\textbf{Interprétation.} L'échec du run~1 est \emph{volontaire et maîtrisé} : il prouve que
+le contrôle de sécurité remplit son rôle. La réussite du run~2, après le seul changement de version
+de PyYAML, isole la cause et démontre la boucle DevSecOps « détecter $\rightarrow$ corriger
+$\rightarrow$ valider ». Journaux complets : \texttt{evidence/pipeline-demo/}.
+
 \end{document}
