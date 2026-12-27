@@ -61,8 +61,3 @@ docs/             architecture, méthodologie, scénarios, remédiation, résult
 
 > Pipeline en exécution réelle : onglet **Actions** du dépôt (déclenché à chaque push).
 > Rapports Semgrep/Trivy disponibles en **artefacts** de chaque run.
-
-## Limitation d'environnement documentée
-- RAM Docker ~7,6 Go → déploiement **stack cœur** (sans GitLab Omnibus). Voir `docs/architecture.md §2`.
-- Disque **E: non partagé** avec Docker Desktop → les scans passent par une zone de transit C:
-  gérée automatiquement par `security/scripts/Invoke-SecurityScan.ps1`.
