@@ -17,13 +17,15 @@ Laboratoire : CI/CD Goat · Outils : Gitleaks, Semgrep, Trivy, GitHub Actions
 
 # Problématique
 
-> Comment **identifier et exploiter** les vulnérabilités d'une infrastructure DevOps
-> pour évaluer les risques liés aux **pipelines CI/CD**, à la **gestion des secrets**
-> et à la **chaîne d'approvisionnement** ?
+> Comment **identifier, vérifier et analyser** les vulnérabilités d'une infrastructure
+> DevOps — **pipelines CI/CD**, **gestion des secrets**, **chaîne d'approvisionnement** —
+> puis **mesurer** l'efficacité d'un durcissement DevSecOps ?
 
 Deux environnements à ne pas confondre :
 - **CI/CD Goat** = la *cible* vulnérable auditée
 - **Notre pipeline GitHub Actions** = le *contrôle* DevSecOps construit
+
+*Portée : identification + vérification + mesure. Exploitation active **documentée**, non exécutée (rigueur).*
 
 ---
 
@@ -33,7 +35,7 @@ Deux environnements à ne pas confondre :
 |---|---|
 | A | Déploiement + architecture du lab |
 | B | Reconnaissance & audit (Gitleaks, Semgrep, Trivy) |
-| C | Exploitation contrôlée (OWASP Top 10 CI/CD) |
+| C | Étude contrôlée des scénarios (OWASP Top 10 CI/CD) |
 | D | Durcissement / remédiation |
 | E | Intégration DevSecOps (GitHub Actions) |
 
@@ -56,15 +58,16 @@ Deux environnements à ne pas confondre :
 
 # Scénarios d'attaque (OWASP Top 10 CI/CD)
 
-| ID | Scénario | Statut | Risque |
+| ID | Scénario | Statut (vérifié) | Risque |
 |---|---|---|---|
-| AT-01 | Exposition de secrets | ✅ 64 | 🔴 |
-| AT-02 | Poisoned Pipeline Execution | ✅ surface | 🔴 |
-| AT-04 | Dependency Chain Abuse | ✅ 51 | 🔴 |
-| AT-07 | Runners privilégiés | ✅ config | 🔴 |
-| AT-08 | Images vulnérables | ✅ 1161 | 🔴 |
+| AT-01 | Exposition de secrets | Détection (64) | 🔴 |
+| AT-02 | Poisoned Pipeline Execution | Surface vérifiée | 🔴 |
+| AT-04 | Dependency Chain Abuse | Détection (51) | 🔴 |
+| AT-07 | Runners privilégiés | Configuration | 🔴 |
+| AT-08 | Images vulnérables | Détection (1161) | 🔴 |
 
-*Chaque attaque : preuve vérifiable (aucun résultat inventé).*
+**0 scénario « exploité avec preuve d'impact »** — détections / configurations / surfaces vérifiées ;
+exploitations actives **documentées** (honnêteté méthodologique).
 
 ---
 
@@ -97,10 +100,25 @@ Preuve : `attacks/pipeline-injection/PREUVE_white-rabbit_Jenkinsfile.groovy`
 
 `.github/workflows/devsecops.yml` — à chaque push/PR :
 1. **Gitleaks** (secrets) 2. **Semgrep** (SAST) 3. **Trivy** (deps/config)
-4. **Gate bloquant** sur CRITICAL/HIGH
+4. **Gate bloquant** sur **CRITICAL** (`ignore-unfixed`) ; HIGH remontés, non bloquants
 
 ✅ Permissions **moindre privilège** · ✅ Actions **épinglées par SHA** (anti-supply-chain)
-✅ Rapports **SARIF** → onglet *Code scanning*
+✅ Rapports **SARIF** en artefacts (Code Scanning si GHAS — repo privé)
+
+---
+
+# Démonstration : le gate bloque réellement
+
+Vulnérabilité **synthétique et contrôlée** (PyYAML) sur une branche dédiée
+`demo/pipeline-fail-pass` — **`main` jamais modifiée**, aucun secret réel :
+
+| Run | PyYAML | Gate CRITICAL | Résultat |
+|---|---|---|---|
+| 1 | 5.1 | ❌ 3 CVE CRITICAL | pipeline **rouge** |
+| 2 | 6.0.2 | ✅ | pipeline **vert** |
+
+➡️ Boucle DevSecOps **détecter → corriger → valider**
+Preuves (logs + captures) : `evidence/pipeline-demo/`
 
 ---
 
