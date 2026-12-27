@@ -1,11 +1,12 @@
 # Rapport LaTeX — compilation en PDF
 
-`rapport.tex` est le rapport technique complet (prêt à compiler).
+`rapport.tex` est le rapport technique complet. **`rapport.pdf` (13 pages) est fourni compilé**
+dans ce dossier.
 
-> ⚠️ **Le PDF n'a pas été compilé automatiquement** : aucun moteur LaTeX (pdflatex/tectonic)
-> n'est installé sur la machine, et l'environnement Docker est sous contrainte d'espace disque
-> (le pull d'une image TeX Live de ~4 Go risquait de saturer C:). La source `.tex` est le
-> livrable LaTeX ; la génération du PDF se fait en 30 s par l'une des méthodes ci-dessous.
+> ✅ **PDF compilé et vérifié** avec **Tectonic 0.17.0** (moteur XeTeX) : 0 erreur, 0 débordement
+> de marge, 0 glyphe manquant, table des matières et références croisées résolues. Le préambule
+> est **compatible pdfLaTeX (Overleaf) ET XeTeX/LuaTeX** (bloc `\ifPDFTeX` : `inputenc`+`lmodern`
+> sous pdfLaTeX, `fontspec` sinon). Pour régénérer le PDF, utiliser l'une des méthodes ci-dessous.
 
 ## Option A — Overleaf (recommandé, zéro installation)
 1. Aller sur https://www.overleaf.com → *New Project* → *Upload Project*.
@@ -18,14 +19,20 @@
 > Le graphique avant/après est tracé **nativement en LaTeX** (pgfplots), aucune image requise.
 > Le schéma d'architecture utilise `architecture.png` (fourni ici).
 
-## Option B — MiKTeX / TeX Live local
+## Option B — Tectonic (léger, utilisé pour compiler ce PDF)
+```powershell
+# depuis reports/technical/ ; Tectonic télécharge les paquets à la 1re passe (cache réutilisé)
+tectonic rapport.tex
+```
+
+## Option C — MiKTeX / TeX Live local
 ```powershell
 # depuis reports/technical/
 pdflatex rapport.tex
 pdflatex rapport.tex   # 2e passe pour la table des matières
 ```
 
-## Option C — Docker (si espace disque suffisant, >6 Go libres sur C:)
+## Option D — Docker (si espace disque suffisant, >6 Go libres sur C:)
 ```powershell
 docker run --rm -v "${PWD}\..:/data" -w /data/technical texlive/texlive:latest `
   sh -c "pdflatex rapport.tex && pdflatex rapport.tex"

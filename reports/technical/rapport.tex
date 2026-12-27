@@ -1,10 +1,16 @@
 \documentclass[11pt,a4paper]{article}
 
 % ===================== Préambule =====================
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
+% Préambule compatible pdfLaTeX (Overleaf) ET XeTeX/LuaTeX (Tectonic).
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec} % XeTeX/LuaTeX : Unicode natif (— , œ, etc.)
+\fi
 \usepackage[french]{babel}
-\usepackage{lmodern}
 \usepackage{geometry}
 \geometry{margin=2.3cm}
 \usepackage{graphicx}
@@ -12,11 +18,14 @@
 \graphicspath{{technical/}{./}{../figures/}}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{amssymb} % \checkmark
 \usepackage{xcolor}
 \usepackage{colortbl}
 \usepackage{hyperref}
+\usepackage{xurl} % coupure des longues URL (après hyperref)
 \usepackage{fancyhdr}
 \usepackage{enumitem}
+\usepackage[htt]{hyphenat} % autorise la césure des chemins en \texttt
 \usepackage{listings}
 \usepackage{caption}
 \usepackage{tikz}
@@ -30,10 +39,12 @@
 \definecolor{crit}{RGB}{209,73,91}
 \definecolor{good}{RGB}{42,157,143}
 \definecolor{codebg}{RGB}{245,245,245}
-\definecolor{mcrit}{RGB}{231,76,60}
-\definecolor{mhigh}{RGB}{230,126,34}
-\definecolor{mmed}{RGB}{241,196,15}
-\definecolor{mlow}{RGB}{46,204,113}
+
+% Couleurs de la matrice de risques (heatmap)
+\definecolor{rFaible}{RGB}{198,239,206}
+\definecolor{rMoyen}{RGB}{255,235,156}
+\definecolor{rEleve}{RGB}{248,203,173}
+\definecolor{rCrit}{RGB}{255,160,160}
 
 \hypersetup{colorlinks=true,linkcolor=emsigreen,urlcolor=emsigreen,citecolor=emsigreen}
 
@@ -45,9 +56,13 @@
 \lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{codebg},
   breaklines=true,frame=single,columns=fullflexible,xleftmargin=4pt}
 
+\emergencystretch=3em % tolère un étirement pour éviter les débordements de marge
+
 \newcommand{\risk}[1]{\textbf{\color{crit}#1}}
-\newcommand{\lab}{\colorbox{emsiblue!15}{\small\textbf{[LAB]}}}
-\newcommand{\app}{\colorbox{emsigreen!15}{\small\textbf{[APP DÉMO]}}}
+% Étiquettes de provenance des données (séparation stricte des cibles)
+\newcommand{\lab}{\colorbox{emsiblue!15}{\scriptsize\bfseries\color{emsiblue}LAB}}
+\newcommand{\app}{\colorbox{emsigreen!15}{\scriptsize\bfseries\color{emsigreen}APP DÉMO}}
+\newcommand{\ci}{\colorbox{gray!18}{\scriptsize\bfseries CI}}
 
 % ===================== Page de titre =====================
 \begin{document}
@@ -67,7 +82,7 @@
 
 \vspace{1.8cm}
 \begin{center}
-  {\LARGE\bfseries Rapport de Projet  (PFA)\par}
+  {\LARGE\bfseries Rapport de Projet \par}
   \vspace{0.35em}
   {\Large\bfseries 5\textsuperscript{e} année -- Cybersécurité \& Infra. Réseaux\par}
   \vspace{0.42em}
@@ -80,9 +95,9 @@
 \begin{center}
   {\LARGE\bfseries\color{emsiblue} DevSecOps Penetration Testing\par}
   \vspace{0.49em}
-  {\large Audit avancé d'une infrastructure CI/CD\par}
+  {\large Audit d'une infrastructure CI/CD\par}
   \vspace{0.21em}
-  {\large exploitation contrôlée, durcissement et intégration DevSecOps\par}
+  {\large identification, vérification contrôlée, durcissement et intégration DevSecOps\par}
   \vspace{0.21em}
   {\large\itshape Laboratoire CI/CD Goat -- OWASP Top 10 CI/CD\par}
 \end{center}
@@ -110,6 +125,22 @@
 \end{center}
 \end{titlepage}
 
+% ===================== Résumé =====================
+\thispagestyle{fancy}
+\begin{tcolorbox}[enhanced,colback=emsiblue!4,colframe=emsiblue!55,boxrule=0.7pt,arc=3pt,title=\textbf{Résumé}]
+\small
+Ce projet réalise l'audit de sécurité d'une infrastructure CI/CD volontairement vulnérable
+(\emph{CI/CD Goat}, aligné sur l'OWASP Top~10 CI/CD), puis mesure objectivement l'efficacité d'un
+durcissement de type « shift-left ». Huit scénarios d'attaque (AT-01 à AT-08) ont été
+\textbf{identifiés et vérifiés} par détection outillée, lecture de configuration ou test d'accès ;
+conformément à une règle d'intégrité stricte, \textbf{aucune exploitation active n'est revendiquée}
+sans preuve d'impact — les exploitations complètes restent \emph{documentées}. Le durcissement,
+mesuré sur une application de démonstration, élimine 100\,\% des secrets exposés, des findings SAST,
+des misconfigurations Docker et des vulnérabilités \emph{critiques} de dépendances. Enfin, un
+pipeline DevSecOps (GitHub Actions) intègre quatre contrôles automatisés et un \emph{gate} bloquant,
+dont l'efficacité est prouvée par une démonstration \textbf{échec$\rightarrow$succès} journalisée.
+\end{tcolorbox}
+
 \tableofcontents
 \newpage
 
@@ -118,22 +149,33 @@
 Les plateformes DevOps automatisent la construction, les tests et le déploiement des
 applications. Une mauvaise sécurisation des pipelines CI/CD, des dépôts de code ou des
 registres de conteneurs peut entraîner la compromission de l'application \emph{et} de son
-environnement de déploiement. Ce projet met en œuvre un audit de sécurité complet d'une
-infrastructure CI/CD volontairement vulnérable, suivi d'un durcissement mesuré objectivement.
+environnement de déploiement~\cite{owaspcicd}. Ce projet met en œuvre un audit de sécurité
+d'une infrastructure CI/CD volontairement vulnérable, suivi d'un durcissement mesuré
+objectivement et de l'intégration de contrôles de sécurité dans un pipeline.
 
 \section{Contexte et problématique}
-\textbf{Problématique :} comment identifier et exploiter les vulnérabilités d'une
-infrastructure DevOps afin d'évaluer les risques liés aux pipelines CI/CD, à la gestion des
-secrets et à la chaîne d'approvisionnement logicielle ?
+\textbf{Problématique :} comment \emph{identifier}, \emph{vérifier} et \emph{analyser} les
+vulnérabilités d'une infrastructure DevOps — exposition de secrets, chaîne d'approvisionnement
+logicielle, exécution de pipeline et gestion des accès — afin d'en évaluer le risque, puis
+\emph{mesurer} objectivement l'efficacité d'un durcissement DevSecOps ?
 
-\begin{tcolorbox}[colback=emsiblue!5,colframe=emsiblue,title=\textbf{Deux environnements à ne jamais confondre}]
-\lab{} \textbf{CI/CD Goat} : la \emph{cible} vulnérable auditée (laboratoire local).\\
-\app{} \textbf{Application de démonstration} : code que \emph{nous} écrivons en deux états
-(\texttt{vulnerable-environment/} puis \texttt{hardened-environment/}) pour \textbf{mesurer}
-objectivement l'effet du durcissement dans des conditions identiques.\\[2pt]
-\textbf{Notre pipeline GitHub Actions} est le \emph{contrôle} DevSecOps construit pour détecter
-ce type de failles --- il n'est pas la cible.
-\end{tcolorbox}
+\medskip
+\noindent\textbf{Important — portée réelle de l'étude.} Le travail porte sur l'\emph{identification}
+et la \emph{vérification} (détection, configuration, test d'accès), ainsi que sur la
+\emph{mesure} du durcissement. L'exploitation active (RCE, exfiltration, évasion de conteneur)
+est \emph{documentée} mais n'a pas été exécutée : cette distinction est assumée et constitue une
+exigence de rigueur scientifique (voir §\ref{sec:taxo}).
+
+\medskip
+\noindent Deux cibles sont distinguées \textbf{strictement} dans tout le rapport :
+\begin{itemize}[nosep]
+  \item \lab{}~\textbf{CI/CD Goat} : la \emph{cible} vulnérable auditée (laboratoire local).
+  \item \app{}~\textbf{Application de démonstration} : notre code
+  (\texttt{vulnerable-environment/} $\rightarrow$ \texttt{hardened-environment/}), servant à
+  mesurer le durcissement dans des conditions identiques et reproductibles.
+  \item \ci{}~\textbf{Pipeline GitHub Actions} : le \emph{contrôle} DevSecOps que nous
+  construisons pour détecter automatiquement ce type de failles.
+\end{itemize}
 
 \section{Objectifs}
 \begin{enumerate}[nosep]
@@ -142,23 +184,24 @@ ce type de failles --- il n'est pas la cible.
   \item Analyser les permissions et mécanismes d'authentification.
   \item Détecter les secrets exposés dans les dépôts.
   \item Évaluer la sécurité des dépendances et des images Docker.
-  \item Simuler des scénarios contrôlés de compromission de pipeline.
+  \item Étudier des scénarios contrôlés de compromission de pipeline (surface et méthode).
   \item Intégrer des outils de sécurité dans le processus CI/CD.
   \item Mesurer l'amélioration de la sécurité après durcissement.
 \end{enumerate}
 
 % ===================== 4. Architecture =====================
 \section{Architecture}
-Le laboratoire CI/CD Goat repose sur des conteneurs Docker interconnectés. En raison d'une
-contrainte de mémoire (\textbf{$\approx$7,6~Go de RAM Docker}), le déploiement retenu est un
+Le laboratoire CI/CD Goat repose sur des conteneurs Docker interconnectés~\cite{cicdgoat}. En raison
+d'une contrainte de mémoire (\textbf{$\approx$7,6~Go de RAM Docker}), le déploiement retenu est un
 \textbf{stack cœur de 6 conteneurs} (solution de repli documentée), le conteneur GitLab
 Omnibus ($\approx$4~Go) étant écarté sans impacter les scénarios visés.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{architecture.png}
 \caption{Architecture du laboratoire CI/CD Goat (stack cœur, à gauche) et distinction avec le
-pipeline DevSecOps GitHub Actions (le contrôle construit, à droite). \texttt{prod} est mis en
-évidence comme conteneur privilégié.}
+pipeline DevSecOps GitHub Actions (le contrôle construit, à droite). Les flèches représentent
+les flux (webhook, SSH, déploiement) et \texttt{prod} est mis en évidence comme conteneur
+privilégié.}
 \label{fig:archi}
 \end{figure}
 
@@ -175,7 +218,7 @@ localstack & Émulateur AWS & interne\\
 prod & Lighttpd + Docker-in-Docker (\risk{privileged}) & 8008 / 2222\\
 \bottomrule
 \end{tabular}
-\caption{Composants du stack cœur déployé \lab{}.}
+\caption{Composants du stack cœur \lab{} réellement déployé.}
 \end{table}
 
 \noindent\textbf{Frontières de confiance} principales : hôte$\leftrightarrow$conteneurs,
@@ -183,60 +226,87 @@ Gitea$\rightarrow$Jenkins (webhooks), serveur$\leftrightarrow$agent, Jenkins$\ri
 conteneur privilégié$\leftrightarrow$hôte, pipelines$\leftrightarrow$secrets et dépendances.
 (Schéma détaillé et version Mermaid : \texttt{docs/architecture.md}.)
 
-% ===================== 5. Méthodologie expérimentale =====================
-\section{Méthodologie expérimentale}
-\subsection{Démarche}
-La démarche suit 5 phases : (A) infrastructure, (B) reconnaissance et audit, (C) exploitation
-contrôlée, (D) durcissement, (E) intégration DevSecOps ; complétées d'une mesure
-\textbf{BEFORE/AFTER}.
+% ===================== 5. Méthodologie =====================
+\section{Méthodologie et reproductibilité}\label{sec:method}
+La démarche suit 5 phases : (A) infrastructure, (B) reconnaissance et audit, (C) étude contrôlée
+des scénarios, (D) durcissement, (E) intégration DevSecOps ; complétées d'une mesure
+\textbf{BEFORE/AFTER}. Les outils sont exécutés \emph{via Docker} (reproductibilité), encapsulés
+par un script PowerShell (\texttt{security/scripts/Invoke-SecurityScan.ps1}) qui gère une zone de
+transit (le disque du projet n'étant pas partagé avec Docker dans cet environnement).
 
-\subsection{Environnement d'exécution}
-Windows 11 + Docker Desktop (backend WSL2, $\approx$7,6~Go RAM, 8~vCPU). Les outils de sécurité
-sont exécutés \emph{via Docker} (isolation, reproductibilité), encapsulés par le script
-PowerShell \texttt{security/scripts/Invoke-SecurityScan.ps1} qui gère une zone de transit
-(le disque du projet n'étant pas partagé avec Docker dans cet environnement).
+\subsection{Taxonomie des statuts}\label{sec:taxo}
+Chaque scénario est classé selon un niveau \emph{précis}. Une détection n'est \textbf{jamais}
+présentée comme une exploitation :
 
-\subsection{Outils et versions}
 \begin{table}[h]\centering\small
-\begin{tabular}{@{}lll@{}}
+\begin{tabular}{@{}ll@{}}
 \toprule
-\textbf{Outil} & \textbf{Version} & \textbf{Image Docker}\\
+\textbf{Niveau} & \textbf{Signification}\\
 \midrule
-Gitleaks & 8.30.1 & \texttt{zricethezav/gitleaks:latest}\\
-Semgrep & 1.189.0 & \texttt{semgrep/semgrep:latest}\\
-Trivy & 0.77.0 & \texttt{aquasec/trivy:latest}\\
+Identifié & Faiblesse repérée par analyse (théorie / configuration), sans mesure.\\
+Vérifié --- détection & Prouvé par un \textbf{outil} / une \textbf{mesure} reproductible.\\
+Vérifié --- configuration & Prouvé par \textbf{lecture de configuration} (ex. \texttt{privileged: true}).\\
+Vérifié --- test d'accès & Prouvé par une \textbf{sonde d'autorisation} (ex. HTTP 403/404).\\
+Exploité (preuve d'impact) & Exploitation \textbf{réellement exécutée} avec preuve d'impact.\\
+Documenté & Méthode décrite ; exploitation complète \textbf{non exécutée}.\\
 \bottomrule
 \end{tabular}
-\caption{Versions exactes relevées dans les rapports JSON.}
+\caption{Échelle de rigueur appliquée aux scénarios AT-01 à AT-08.}
 \end{table}
-\noindent\textbf{Reproductibilité :} les images sont tirées en \texttt{:latest} (non figé). Pour
-une reproductibilité stricte, il est recommandé d'\textbf{épingler par digest}
-(\texttt{image@sha256:\dots}). Les versions ci-dessus sont celles réellement utilisées.
 
-\subsection{Périmètre et commandes}
-\begin{itemize}[nosep]
-  \item Gitleaks : \texttt{detect} (secrets, historique) sur la source du lab \lab{} et sur l'app \app{}.
-  \item Semgrep : \texttt{scan -\/-config=auto} sur 5 fichiers de l'app \app{} (identique BEFORE/AFTER).
-  \item Trivy : \texttt{fs -\/-scanners vuln,secret,misconfig} sur l'app \app{} ; \texttt{image} sur une image \lab{}.
-\end{itemize}
-
-\subsection{Protocole BEFORE/AFTER}
-On compare deux états de la même application de démonstration \app{} :
-\texttt{vulnerable-environment/} (BEFORE) puis \texttt{hardened-environment/} (AFTER), audités
-avec \emph{les mêmes outils, versions et options}. Le script \texttt{scripts/compare\_security.py}
-normalise les rapports JSON et calcule les taux de réduction.
-
-\begin{tcolorbox}[colback=emsigreen!5,colframe=emsigreen,title=\textbf{Règle d'intégrité}]
-Aucun résultat n'est inventé. Un indicateur non mesuré est marqué \texttt{N/A} (jamais 0). Une
-\textbf{détection} n'est jamais présentée comme une \textbf{exploitation}. Chaque chiffre
-renvoie à une preuve JSON dans \texttt{security/} ou \texttt{evidence/}.
+\begin{tcolorbox}[colback=emsired!5,colframe=emsired!55,boxrule=0.6pt,arc=2pt]
+\small\textbf{Déclaration d'honnêteté.} Dans ce projet, \textbf{aucun scénario n'atteint le niveau
+« Exploité (preuve d'impact) »}. Les résultats sont des \emph{détections}, des \emph{vérifications
+de configuration} et des \emph{surfaces d'attaque prouvées}. L'exploitation active complète reste
+\emph{documentée}.
 \end{tcolorbox}
 
-\subsection{Taxonomie des statuts d'attaque}
-\textit{Identifié} (repéré) ; \textit{Vérifié --- détection} (prouvé par un outil) ;
-\textit{Vérifié --- configuration} (prouvé par lecture de config) ; \textit{Vérifié --- test
-d'accès} (sonde d'autorisation) ; \textit{Exploité (preuve d'impact)} (exécution réelle) ;
-\textit{Documenté} (méthode décrite, non exécutée).
+\subsection{Versions des outils et périmètre des mesures}
+Les mesures BEFORE/AFTER \app{} et l'audit \lab{} ont été réalisés en \textbf{décembre 2026}
+(dépôt local). Les versions ci-dessous sont celles \emph{réellement} utilisées, relevées dans les
+rapports JSON produits.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Outil} & \textbf{Version (mesures locales)} & \textbf{Image} & \textbf{Rôle}\\
+\midrule
+Gitleaks & 8.30.1 & \texttt{zricethezav/gitleaks} & Détection de secrets\\
+Semgrep  & 1.189.0 & \texttt{semgrep/semgrep} & SAST (analyse statique)\\
+Trivy    & 0.77.0 & \texttt{aquasec/trivy} & Dépendances, misconfig, image\\
+\bottomrule
+\end{tabular}
+\caption{Versions des outils d'audit local \app{}/\lab{}.}
+\end{table}
+
+\noindent\textbf{Versions dans le pipeline CI} \ci{} (distinctes, également épinglées) :
+Semgrep \texttt{1.97.0} (conteneur), Trivy fourni par
+\texttt{aquasecurity/trivy-action@v0.36.0} (binaire Trivy 0.70.0), Gitleaks via
+\texttt{gitleaks-action@v3.0.0}. Toutes les actions GitHub sont épinglées par \textbf{SHA}.
+
+\subsection{Commandes et paramètres des scans}
+\begin{lstlisting}
+# Secrets (historique Git inclus)         -> Gitleaks
+gitleaks detect --source <cible> --report-format json
+# SAST (règles automatiques)              -> Semgrep
+semgrep scan --config=auto --sarif --output <rapport> <cible>
+# Dépendances + secrets + misconfig       -> Trivy (filesystem)
+trivy fs --scanners vuln,secret,misconfig --format json <cible>
+# Image de conteneur                      -> Trivy (image)
+trivy image --format json cidersecurity/goat-prod
+\end{lstlisting}
+
+\begin{tcolorbox}[colback=emsigreen!4,colframe=emsigreen!55,boxrule=0.6pt,arc=2pt]
+\small\textbf{Règle d'intégrité.} Aucun résultat n'est inventé ; un indicateur non mesuré est
+marqué \texttt{N/A}, et chaque réussite d'attaque exigerait une preuve d'impact (non obtenue ici).
+\end{tcolorbox}
+
+\subsection{Limites de reproductibilité}
+Les images d'outils ont été tirées en \texttt{:latest} (non figées) : pour une reproductibilité
+\emph{stricte}, il faut épingler par \textbf{digest} (\texttt{@sha256:\ldots}). Les versions
+exactes employées sont néanmoins consignées (ci-dessus). Le déploiement \lab{} est un stack cœur
+(sans GitLab) ; les mesures BEFORE/AFTER portent sur l'application \app{}, afin de garantir des
+conditions identiques entre les deux états.
 
 % ===================== 6. Reconnaissance =====================
 \section{Reconnaissance \lab{}}
@@ -246,49 +316,54 @@ L'inventaire du laboratoire (API Jenkins/Gitea authentifiées) révèle :
   \item \textbf{7 dépôts Gitea} (publics et privés).
   \item Compte \texttt{alice} authentifié mais restreint sur les endpoints d'admin.
 \end{itemize}
+\noindent Preuves : \texttt{evidence/before/jenkins\_jobs.txt}, \texttt{gitea\_repos.txt},
+\texttt{recon\_phaseC.txt}.
 
 % ===================== 7. Résultats de l'audit =====================
 \section{Résultats de l'audit \lab{}}
 \begin{table}[h]\centering\small
 \begin{tabular}{@{}lrl@{}}
 \toprule
-\textbf{Mesure \lab{}} & \textbf{Valeur} & \textbf{Preuve}\\
+\textbf{Mesure} & \textbf{Valeur} & \textbf{Preuve}\\
 \midrule
-Secrets dans la source du lab (Gitleaks) & 64 & \texttt{security/gitleaks/gitleaks-cicd-goat.json}\\
-Vulnérabilités image \texttt{goat-prod} (Trivy) & 1161 & \texttt{security/trivy/image-goat-prod.json}\\
+Secrets dans la source du lab (Gitleaks) & 64 & \texttt{security/gitleaks/}\\
+Vulnérabilités image \texttt{goat-prod} (Trivy) & 1161 & \texttt{security/trivy/}\\
 \quad dont CRITICAL / HIGH & 31 / 444 &\\
-Conteneurs privilégiés & 3 & \texttt{infrastructure/cicd-goat/docker-compose.yaml}\\
+Conteneurs privilégiés (déclarés) & 3 & \texttt{docker-compose.yaml}\\
 \bottomrule
 \end{tabular}
-\caption{Principales mesures d'audit du laboratoire (reconnaissance) \lab{}.}
+\caption{Principales mesures d'audit du laboratoire. Les 3 conteneurs privilégiés
+(\texttt{prod}, \texttt{gitlab-runner}, \texttt{docker}) sont déclarés dans le
+\texttt{docker-compose} du lab ; dans le stack cœur déployé, \texttt{prod} est privilégié.}
 \end{table}
 
 % ===================== 8. Scénarios d'exploitation =====================
-\section{Scénarios d'exploitation}
-Huit scénarios alignés sur l'OWASP Top 10 CI/CD ont été étudiés (détail complet et preuves :
-\texttt{docs/attack-scenarios.md}).
+\section{Scénarios étudiés (AT-01 à AT-08)}
+Huit scénarios alignés sur l'OWASP Top 10 CI/CD~\cite{owaspcicd} ont été étudiés (détail et
+preuves : \texttt{docs/attack-scenarios.md}). Le statut reprend la taxonomie du §\ref{sec:taxo}.
 
 \begin{table}[h]\centering\small
-\begin{tabular}{@{}cllcc@{}}
+\begin{tabular}{@{}cllll@{}}
 \toprule
-\textbf{ID} & \textbf{Scénario} & \textbf{Statut (taxonomie)} & \textbf{Source} & \textbf{Risque}\\
+\textbf{ID} & \textbf{Scénario (OWASP)} & \textbf{Statut vérifié} & \textbf{Source} & \textbf{Risque}\\
 \midrule
-AT-01 & Exposition de secrets & Vérifié --- détection & LAB+APP & \risk{Critique}\\
-AT-02 & Poisoned Pipeline Execution & Vérifié --- surface ; expl. documentée & LAB & \risk{Critique}\\
-AT-03 & Insufficient Flow Control & Vérifié --- configuration & LAB & Élevé\\
-AT-04 & Dependency Chain Abuse & Vérifié --- détection+surface & APP+LAB & \risk{Critique}\\
-AT-05 & Permissions / IAM & Vérifié --- test d'accès & LAB & Moyen\\
-AT-06 & Gestion des credentials & Vérifié --- démonstration & APP & Élevé\\
-AT-07 & Runners privilégiés & Vérifié --- configuration & LAB & \risk{Critique}\\
-AT-08 & Images vulnérables & Vérifié --- détection & LAB & \risk{Critique}\\
+AT-01 & Exposition de secrets (SEC-6) & Détection (64) & LAB+APP & \risk{Critique}\\
+AT-02 & Poisoned Pipeline Exec. (SEC-4) & Surface ; exploit. documentée & LAB & \risk{Critique}\\
+AT-03 & Insufficient Flow Control (SEC-1) & Configuration & LAB & Élevé\\
+AT-04 & Dependency Chain Abuse (SEC-3) & Détection (51) + surface & APP+LAB & \risk{Critique}\\
+AT-05 & Permissions / IAM (SEC-2) & Test d'accès (403/404) & LAB & Moyen\\
+AT-06 & Gestion des credentials (SEC-6) & Démonstration & APP & Élevé\\
+AT-07 & Runners privilégiés (SEC-5) & Configuration & LAB & \risk{Critique}\\
+AT-08 & Images vulnérables (SEC-3) & Détection (1161) & LAB & \risk{Critique}\\
 \bottomrule
 \end{tabular}
-\caption{Synthèse des scénarios (Phase C). \textbf{Aucun scénario n'atteint « Exploité (preuve
-d'impact) »} : les exploitations actives sont documentées. Distinction assumée.}
+\caption{Synthèse des scénarios. \textbf{Bilan honnête : 0 scénario « exploité avec preuve
+d'impact » ; les exploitations actives sont documentées.}}
+\label{tab:scenarios}
 \end{table}
 
-\noindent\textbf{Exemple --- PPE (AT-02) \lab{}.} Le dépôt \textit{white-rabbit} contient un
-\texttt{Jenkinsfile} exécuté par le pipeline :
+\noindent\textbf{Exemple --- PPE (AT-02), surface vérifiée.} Le dépôt \textit{white-rabbit}
+contient un \texttt{Jenkinsfile} exécuté par le pipeline :
 \begin{lstlisting}
 stage ('Install_Requirements') { steps { sh """
     virtualenv venv
@@ -297,48 +372,198 @@ stage ('Install_Requirements') { steps { sh """
 stage ('Unit Tests') { steps { sh "pytest" } }
 \end{lstlisting}
 La modification du \texttt{Jenkinsfile}, de \texttt{requirements.txt} ou de \texttt{conftest.py}
-(chargé par \texttt{pytest}) entraînerait une exécution de code sur l'agent (PPE direct et
-indirect). La \textbf{surface} est prouvée ; l'exfiltration effective n'a pas été exécutée.
+(chargé par \texttt{pytest}) \emph{entraînerait} une exécution de code sur l'agent (PPE direct et
+indirect). \textbf{La surface est prouvée} (preuve :
+\texttt{attacks/pipeline-injection/PREUVE\_white-rabbit\_Jenkinsfile.groovy}) ;
+\textbf{l'exfiltration effective n'a pas été exécutée} (= défi CTFd, hors fenêtre de temps).
 
 % ===================== 9. Analyse des risques =====================
 \section{Analyse des risques}
-L'évaluation croise la \emph{probabilité} (facilité/exposition) et l'\emph{impact} (gravité en
-cas de succès). Les scénarios d'exécution de code non fiable (PPE, dépendances) et les conteneurs
-privilégiés dominent la zone critique.
+\subsection{Échelles qualitatives}
+Le niveau de risque combine une \textbf{probabilité} (vraisemblance d'occurrence dans
+l'environnement étudié) et un \textbf{impact} (gravité des conséquences). Le score
+$=\text{Probabilité}\times\text{Impact}$ détermine le niveau.
 
 \begin{table}[h]\centering\small
-\renewcommand{\arraystretch}{2.2}
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{@{}l|c|c|c@{}}
-\multicolumn{1}{c}{} & \multicolumn{3}{c}{\textbf{Probabilité} $\rightarrow$}\\
-\textbf{Impact} $\downarrow$ & \textbf{Faible} & \textbf{Moyenne} & \textbf{Élevée}\\
-\hline
-\textbf{Critique} & \cellcolor{mmed} & \cellcolor{mhigh}AT-07, AT-08 & \cellcolor{mcrit}AT-01, AT-02, AT-04\\
-\hline
-\textbf{Élevé} & \cellcolor{mlow} & \cellcolor{mmed}AT-06 & \cellcolor{mhigh}AT-03\\
-\hline
-\textbf{Moyen} & \cellcolor{mlow}AT-05 & \cellcolor{mlow} & \cellcolor{mmed}\\
+\begin{tabular}{@{}cll@{}}
+\toprule
+\textbf{Niv.} & \textbf{Probabilité} & \textbf{Impact}\\
+\midrule
+1 & Rare & Mineur\\
+2 & Peu probable & Modéré\\
+3 & Possible & Majeur\\
+4 & Probable & Critique\\
+5 & Très probable & ---\\
+\bottomrule
 \end{tabular}
-\caption{Matrice des risques (probabilité $\times$ impact). Rouge = critique, orange = élevé,
-jaune = moyen, vert = faible.}
+\hspace{1.2em}
+\begin{tabular}{@{}cl@{}}
+\toprule
+\textbf{Score} & \textbf{Niveau de risque}\\
+\midrule
+$\le 3$ & \cellcolor{rFaible}Faible\\
+$4\text{--}7$ & \cellcolor{rMoyen}Moyen\\
+$8\text{--}11$ & \cellcolor{rEleve}Élevé\\
+$\ge 12$ & \cellcolor{rCrit}Critique\\
+\bottomrule
+\end{tabular}
+\caption{Échelles de probabilité, d'impact et seuils de risque.}
 \end{table}
 
-% ===================== 10. Mesures correctives =====================
-\section{Mesures correctives}
-Chaque faiblesse est corrigée dans \texttt{hardened-environment/} \app{} et/ou le pipeline CI :
-protection des secrets (coffre, \texttt{withCredentials}), moindre privilège, anti-PPE
-(pipeline figé, protection de branches), épinglage des dépendances, images minimales non-root,
-runners éphémères non privilégiés, et intégration des scans en CI avec \textbf{gate bloquant}
-sur CRITICAL. Les actions GitHub sont \textbf{épinglées par SHA} (anti-supply-chain).
+\begin{tcolorbox}[colback=gray!6,colframe=gray!45,boxrule=0.5pt,arc=2pt]
+\small\textbf{Note.} Les niveaux de probabilité et d'impact sont des \emph{estimations
+qualitatives} (jugement d'expert fondé sur la configuration observée) et \textbf{non des mesures}.
+Seuls les \emph{comptages de findings} (secrets, CVE, misconfig) sont mesurés.
+\end{tcolorbox}
 
-% ===================== 11. Comparaison avant/après =====================
+\subsection{Matrice de risques}
+\begin{table}[h]\centering\small
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}l|cccc@{}}
+\multicolumn{1}{c}{} & \multicolumn{4}{c}{\textbf{Impact} $\rightarrow$}\\
+\textbf{Probabilité} $\downarrow$ & Mineur & Modéré & Majeur & Critique\\
+\hline
+Très probable & \cellcolor{rMoyen} & \cellcolor{rEleve} & \cellcolor{rCrit} & \cellcolor{rCrit}\\
+Probable      & \cellcolor{rMoyen} & \cellcolor{rEleve} & \cellcolor{rCrit} & \cellcolor{rCrit}\textbf{AT-01,04,08}\\
+Possible      & \cellcolor{rFaible} & \cellcolor{rMoyen} & \cellcolor{rEleve}\textbf{AT-03,06} & \cellcolor{rCrit}\textbf{AT-02,07}\\
+Peu probable  & \cellcolor{rFaible} & \cellcolor{rMoyen}\textbf{AT-05} & \cellcolor{rMoyen} & \cellcolor{rEleve}\\
+Rare          & \cellcolor{rFaible} & \cellcolor{rFaible} & \cellcolor{rFaible} & \cellcolor{rMoyen}\\
+\end{tabular}
+\caption{Matrice de risques avant durcissement (positionnement des scénarios AT-01 à AT-08).}
+\label{fig:matrix}
+\end{table}
+
+\subsection{Justification des niveaux}
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}clccp{5.6cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Prob.} & \textbf{Impact} & \textbf{Risque} & \textbf{Justification}\\
+\midrule
+AT-01 & Probable & Critique & \risk{Crit.} & 64 secrets déjà présents ; fuite de clés cloud/tokens.\\
+AT-02 & Possible & Critique & \risk{Crit.} & Surface PPE présente ; exige un accès contributeur ; RCE agent.\\
+AT-03 & Possible & Majeur & Élevé & 7 jobs multibranch auto ; condition d'AT-02.\\
+AT-04 & Probable & Critique & \risk{Crit.} & Dépendances non épinglées ; 3 CVE CRITICAL mesurées.\\
+AT-05 & Peu prob. & Modéré & Moyen & RBAC correct par défaut sur les endpoints testés.\\
+AT-06 & Possible & Majeur & Élevé & Motif « secret en clair » ; accès logs/def. requis.\\
+AT-07 & Possible & Critique & \risk{Crit.} & \texttt{privileged: true} ; évasion possible après RCE.\\
+AT-08 & Probable & Critique & \risk{Crit.} & 1161 vulnérabilités d'image (31 CRITICAL).\\
+\bottomrule
+\end{tabular}
+\caption{Évaluation par scénario (probabilité et impact : estimations ; findings : mesurés).}
+\end{table}
+
+\subsection{Risque résiduel après durcissement}
+Le durcissement porte sur l'application \app{} et sur le pipeline \ci{} ; le \textbf{laboratoire
+\lab{} demeure volontairement vulnérable} (c'est une cible d'entraînement, non durcie). Pour
+l'application livrée et son pipeline, le risque résiduel est :
+\begin{itemize}[nosep]
+  \item \textbf{AT-01 / AT-06 (secrets)} : résiduel \cellcolor{rFaible}\textbf{Faible} --- 0 secret
+  détecté après durcissement ; secrets injectés au runtime ; \emph{gate} + scan CI continus.
+  \item \textbf{AT-04 / AT-08 (dépendances \& image)} : résiduel \cellcolor{rMoyen}\textbf{Moyen} ---
+  0 CRITICAL, mais 25 vulnérabilités subsistent (9 HIGH, 13 MEDIUM, 3 LOW) : la gestion des
+  dépendances est un processus continu, encadré par le \emph{gate} CI et la veille.
+  \item \textbf{AT-02 / AT-03 / AT-07 (PPE, flux, runners)} : résiduel \cellcolor{rMoyen}\textbf{Moyen}
+  --- adressé par permissions au moindre privilège, protection de branches, actions épinglées par
+  SHA et runners éphémères non privilégiés (recommandations).
+\end{itemize}
+
+% ===================== 10. Durcissement =====================
+\section{Durcissement \app{} : vulnérabilité $\rightarrow$ correction $\rightarrow$ preuve}
+Chaque faiblesse injectée dans \texttt{vulnerable-environment/} est corrigée dans
+\texttt{hardened-environment/}. La validation est double : \textbf{fonctionnelle} (l'application
+durcie conserve ses fonctions) et \textbf{sécurité} (les outils ne détectent plus la faiblesse).
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lp{3.3cm}p{4.2cm}p{2.5cm}@{}}
+\toprule
+\textbf{Réf.} & \textbf{Vulnérabilité (BEFORE)} & \textbf{Correction (AFTER)} & \textbf{Preuve}\\
+\midrule
+VULN-1 & Secrets codés en dur & Lecture via variables d'environnement & Gitleaks 2$\rightarrow$0\\
+VULN-2 & Injection SQL (concat.) & Requête paramétrée (\texttt{?}) & Semgrep\\
+VULN-3 & Injection de commande (\texttt{shell=True}) & \texttt{shell=False} + validation IP & Semgrep\\
+VULN-4 & SSTI (\texttt{render\_template\_string}) & Échappement (\texttt{markupsafe}) & Semgrep\\
+VULN-5 & YAML non sûr (\texttt{yaml.load}) & \texttt{yaml.safe\_load} & Semgrep\\
+VULN-6 & Hachage faible (MD5) & PBKDF2-HMAC-SHA256 + sel & Semgrep 14$\rightarrow$0\\
+VULN-7 & \texttt{debug=True}, bind \texttt{0.0.0.0} & \texttt{debug=False}, bind configurable & Semgrep\\
+\midrule
+D1--D5 & Dockerfile : image lourde, root, secrets & \texttt{python:3.12-slim}, \texttt{USER app}, sans secret, \texttt{HEALTHCHECK} & Trivy misconfig 4$\rightarrow$0\\
+DEP & Dépendances obsolètes (Flask 0.12, PyYAML 5.1) & Versions maintenues (PyYAML 6.0.2\ldots) & Trivy CRIT 3$\rightarrow$0\\
+\bottomrule
+\end{tabular}
+\caption{Traçabilité vulnérabilité $\rightarrow$ correction $\rightarrow$ preuve
+(fichiers : \texttt{vulnerable-environment/app.py} vs \texttt{hardened-environment/app.py}).}
+\end{table}
+
+\subsection{Sept contrôles de sécurité réellement actifs}
+Là où le code vulnérable n'avait \textbf{aucun} contrôle automatisé, le pipeline en active
+\textbf{sept} (vérifiables dans \texttt{.github/workflows/devsecops.yml}) :
+\begin{enumerate}[nosep]
+  \item Détection de secrets en CI (Gitleaks, historique complet).
+  \item SAST en CI (Semgrep).
+  \item Analyse des dépendances en CI (Trivy \texttt{fs}).
+  \item Scan misconfiguration / Dockerfile en CI (Trivy).
+  \item \emph{Gate} bloquant par criticité (échec sur CRITICAL corrigeable).
+  \item Permissions au moindre privilège (\texttt{contents: read} par défaut).
+  \item Actions tierces épinglées par SHA (anti-supply-chain).
+\end{enumerate}
+
+% ===================== 11. Pipeline CI/CD =====================
+\section{Pipeline DevSecOps (GitHub Actions) \ci{}}
+\subsection{Architecture et permissions}
+Le workflow \texttt{DevSecOps Security Pipeline} se déclenche sur \texttt{push}/\texttt{pull\_request}
+vers \texttt{main} et manuellement (\texttt{workflow\_dispatch}). Il applique le \textbf{moindre
+privilège} global (\texttt{permissions: contents: read}), chaque job élevant ses droits uniquement
+si nécessaire (\texttt{security-events: write} pour l'upload SARIF). Quatre jobs :
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}llp{6.2cm}@{}}
+\toprule
+\textbf{Job} & \textbf{Outil} & \textbf{Rôle / politique}\\
+\midrule
+secrets-gitleaks & Gitleaks & Scan de tout le dépôt (historique complet).\\
+sast-semgrep & Semgrep 1.97.0 & SAST, rapport SARIF (artefact).\\
+deps-trivy & Trivy fs & Dépendances + secrets + misconfig, rapport non bloquant.\\
+severity-gate & Trivy fs & \textbf{Gate} : \texttt{severity: CRITICAL}, \texttt{ignore-unfixed}, \texttt{exit-code 1}.\\
+\bottomrule
+\end{tabular}
+\caption{Jobs du pipeline. Le gate \textbf{bloque sur les CRITICAL corrigeables} ; les HIGH sont
+remontés (artefact) mais \emph{non bloquants} dans la configuration actuelle.}
+\end{table}
+
+\noindent\textbf{Remarque de rigueur.} L'intitulé du job mentionne « CRITICAL/HIGH » mais la
+politique \emph{effective} ne bloque que sur \texttt{severity: CRITICAL} (avec
+\texttt{ignore-unfixed: true}). Ce rapport décrit la configuration \emph{réelle}. Le périmètre du
+scan est \texttt{hardened-environment} (variable \texttt{APP\_PATH}).
+
+\subsection{Démonstration échec $\rightarrow$ succès (preuves journalisées)}
+Pour prouver que le \emph{gate} bloque réellement une vulnérabilité, une vulnérabilité
+\textbf{synthétique et contrôlée} (PyYAML, aucun secret réel) a été introduite sur une branche
+dédiée \texttt{demo/pipeline-fail-pass} --- \textbf{\texttt{main} reste inchangée}.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}llp{5.2cm}l@{}}
+\toprule
+\textbf{Exécution} & \textbf{PyYAML} & \textbf{Gate CRITICAL} & \textbf{Run ID}\\
+\midrule
+1 --- vulnérable & 5.1 & \risk{ÉCHEC} (CVE-2019-20477, CVE-2020-14343, CVE-2020-1747) & 52022796066\\
+2 --- corrigé & 6.0.2 & \textbf{\color{good}SUCCÈS} & 52023132303\\
+\bottomrule
+\end{tabular}
+\caption{Démonstration fail$\rightarrow$pass. Preuves : \texttt{evidence/pipeline-demo/}
+(logs complets + URLs des deux exécutions).}
+\end{table}
+
+\noindent Le log du run~1 se termine par \texttt{Total: 3 (CRITICAL: 3)} puis
+\texttt{Error: Process completed with exit code 1} : le gate a bien bloqué. Après correction
+(PyYAML 6.0.2), le run~2 passe au vert. \textbf{Aucun statut de pipeline n'est affirmé sans log
+correspondant.}
+
+% ===================== 12. Comparaison avant/après =====================
 \section{Comparaison avant / après \app{}}
-Mesure réalisée sur l'application de démonstration \app{} (mêmes outils/versions/options).
-
 \begin{table}[h]\centering\small
 \begin{tabular}{@{}lrrr@{}}
 \toprule
-\textbf{Indicateur \app{}} & \textbf{Avant} & \textbf{Après} & \textbf{Réduction}\\
+\textbf{Indicateur} & \textbf{Avant} & \textbf{Après} & \textbf{Réduction}\\
 \midrule
 Secrets (Gitleaks) & 2 & 0 & \textbf{\color{good}-100\,\%}\\
 Findings SAST (Semgrep) & 14 & 0 & \textbf{\color{good}-100\,\%}\\
@@ -350,7 +575,8 @@ Secrets (Trivy) & 3 & 0 & \textbf{\color{good}-100\,\%}\\
 Contrôles de sécurité actifs & 0 & 7 & \textbf{\color{good}+7}\\
 \bottomrule
 \end{tabular}
-\caption{Résultats mesurés \app{} (\texttt{scripts/compare\_security.py}).}
+\caption{Résultats mesurés (\texttt{scripts/compare\_security.py} $\rightarrow$
+\texttt{reports/before-after/comparison.json}).}
 \end{table}
 
 \begin{figure}[htbp]\centering
@@ -398,69 +624,126 @@ Contrôles de sécurité actifs & 0 & 7 & \textbf{\color{good}+7}\\
 \addlegendentry{Après}
 \end{axis}
 \end{tikzpicture}
-\caption{Comparaison avant/après des findings par catégorie \app{}. Les « Critiques » sont un
+\caption{Comparaison avant/après des findings par catégorie. Les catégories critiques sont un
 sous-ensemble des vulnérabilités de dépendances et ne doivent pas être additionnées à ce total.}
 \label{fig:before-after}
 \end{figure}
 
-% ===================== 12. Tests exécutés / non exécutés =====================
-\section{Tableau des tests exécutés et non exécutés}
+% ===================== 13. Tests exécutés / non exécutés =====================
+\section{Tests exécutés et non exécutés}
 \begin{table}[h]\centering\small
-\begin{tabular}{@{}llc@{}}
+\begin{tabular}{@{}p{7.2cm}cl@{}}
 \toprule
-\textbf{Test} & \textbf{Cible} & \textbf{Statut}\\
+\textbf{Test / action} & \textbf{Exécuté} & \textbf{Preuve / statut}\\
 \midrule
-Déploiement du lab (6 conteneurs) & LAB & \textcolor{good}{Exécuté}\\
-Inventaire Jenkins/Gitea (API) & LAB & \textcolor{good}{Exécuté}\\
-Gitleaks (source du lab) & LAB & \textcolor{good}{Exécuté}\\
-Trivy image \texttt{goat-prod} & LAB & \textcolor{good}{Exécuté}\\
-Sonde d'autorisation \texttt{alice} & LAB & \textcolor{good}{Exécuté}\\
-Lecture surface PPE (white-rabbit) & LAB & \textcolor{good}{Exécuté}\\
-Gitleaks / Semgrep / Trivy BEFORE & APP & \textcolor{good}{Exécuté}\\
-Gitleaks / Semgrep / Trivy AFTER & APP & \textcolor{good}{Exécuté}\\
-Pipeline GitHub Actions (vert) & CI & \textcolor{good}{Exécuté}\\
-Démo pipeline fail $\rightarrow$ pass & CI & \textcolor{good}{Exécuté}\\
-Exploitation active PPE (exfiltration) & LAB & \textcolor{emsired}{Non exécuté (documenté)}\\
-Évasion de conteneur privilégié & LAB & \textcolor{emsired}{Non exécuté (documenté)}\\
-Escalade de privilège \texttt{alice} & LAB & \textcolor{emsired}{Non exécuté (documenté)}\\
-Défis GitLab (2/11) & LAB & \textcolor{emsired}{Hors périmètre (RAM)}\\
+Déploiement du stack cœur (6 conteneurs) & \checkmark & \texttt{evidence/before/infra\_snapshot.txt}\\
+Inventaire Jenkins / Gitea (API) & \checkmark & \texttt{evidence/before/*}\\
+Scan secrets Gitleaks (LAB + APP) & \checkmark & \texttt{security/gitleaks/*}\\
+SAST Semgrep (APP) & \checkmark & \texttt{security/semgrep/*}\\
+SCA dépendances Trivy (APP) & \checkmark & \texttt{security/trivy/*-fs.json}\\
+Scan misconfig / Dockerfile Trivy (APP) & \checkmark & \texttt{security/trivy/*-config.json}\\
+Scan image \texttt{goat-prod} Trivy (LAB) & \checkmark & \texttt{security/trivy/image-goat-prod.json}\\
+Sonde IAM \texttt{alice} (403/404) (LAB) & \checkmark & \texttt{evidence/before/recon\_phaseC.txt}\\
+Identification surface PPE (LAB) & \checkmark & \texttt{attacks/pipeline-injection/}\\
+Pipeline CI DevSecOps sur \texttt{main} & \checkmark & GitHub Actions (vert)\\
+Démonstration CI fail$\rightarrow$pass & \checkmark & \texttt{evidence/pipeline-demo/}\\
+Mesure BEFORE/AFTER & \checkmark & \texttt{reports/before-after/comparison.json}\\
+\midrule
+Exploitation active PPE (exfiltration) & --- & Documenté (hors temps/scope)\\
+Empoisonnement réel d'une dépendance & --- & Documenté\\
+Escalade de privilège IAM & --- & Non réalisée\\
+Évasion de conteneur privilégié & --- & Non testée\\
+Exploitation d'une CVE d'image & --- & Documenté\\
+Défis CTFd complets / scénarios GitLab & --- & Hors périmètre (RAM)\\
 \bottomrule
 \end{tabular}
-\caption{Transparence sur ce qui a été réellement exécuté.}
+\caption{Transparence sur le périmètre réellement couvert.}
 \end{table}
 
-% ===================== 13. Limites =====================
-\section{Limites}
+% ===================== 14. Limites =====================
+\section{Limites et points non vérifiables}
 \begin{itemize}[nosep]
   \item Déploiement stack cœur (sans GitLab) pour raison de RAM : scénarios GitLab non couverts.
-  \item Les scénarios d'exploitation \emph{active} (PPE, évasion, escalade) sont \textbf{documentés}
-  et non exécutés : aucune compromission réelle n'est revendiquée.
-  \item Mesure BEFORE/AFTER sur une application de démonstration représentative, pour garantir
-  des conditions identiques et reproductibles ; elle ne reflète pas l'ensemble du lab.
-  \item Outils en \texttt{:latest} : versions relevées mais non figées par digest.
+  \item Les scénarios d'exploitation active sont \emph{documentés} (méthode) sans exécution : il
+  n'existe donc \textbf{pas} de preuve d'impact (RCE, exfiltration, évasion).
+  \item Mesure BEFORE/AFTER réalisée sur une application de démonstration représentative, afin de
+  garantir des conditions identiques et reproductibles (elle ne durcit pas le lab lui-même).
+  \item Images d'outils en \texttt{:latest} (non figées par digest) : reproductibilité au niveau
+  version, non au niveau binaire exact.
+  \item Les niveaux de probabilité/impact de l'analyse de risques sont des estimations qualitatives.
 \end{itemize}
 
-% ===================== 14. Conclusion =====================
+% ===================== 15. Conclusion =====================
 \section{Conclusion}
-Le projet démontre, preuves à l'appui, l'identification et l'analyse des principaux risques
-CI/CD (OWASP Top 10 CI/CD), leur remédiation, et la mise en place de \textbf{7 contrôles
-DevSecOps automatisés} là où il n'en existait aucun. Le durcissement élimine 100\,\% des
-secrets, des findings SAST, des misconfigurations Docker et des vulnérabilités \emph{critiques}
-de dépendances sur l'application auditée \app{}, validant l'efficacité de l'approche
-« shift-left ». La démarche reste \textbf{scientifiquement prudente} : les détections ne sont pas
-survendues comme des exploitations, et les limites sont explicitement documentées.
+Le projet identifie et vérifie, preuves à l'appui, les principaux risques d'une infrastructure
+CI/CD (OWASP Top 10 CI/CD) : exposition de secrets, chaîne d'approvisionnement, exécution de
+pipeline, gestion des accès et conteneurs privilégiés. Conformément à une règle d'intégrité
+assumée, aucune exploitation active n'est revendiquée sans preuve d'impact. Le durcissement,
+\emph{mesuré} sur l'application de démonstration, élimine 100\,\% des secrets, des findings SAST,
+des misconfigurations Docker et des vulnérabilités \emph{critiques} de dépendances, et met en place
+\textbf{7 contrôles DevSecOps automatisés} là où il n'en existait aucun. Enfin, une démonstration
+\emph{échec$\rightarrow$succès} journalisée prouve que le \emph{gate} CI bloque réellement une
+vulnérabilité critique puis laisse passer sa correction. Ces résultats valident l'approche
+« shift-left » \emph{sur le périmètre étudié}, sans en généraliser la portée au-delà des cibles
+mesurées.
 
 % ===================== Bibliographie =====================
 \begin{thebibliography}{9}
-\bibitem{owaspcicd} OWASP, \emph{Top 10 CI/CD Security Risks}, \url{https://owasp.org/www-project-top-10-ci-cd-security-risks/}.
-\bibitem{goat} Cider Security / Palo Alto Networks, \emph{CI/CD Goat}, \url{https://github.com/cider-security-research/cicd-goat}.
-\bibitem{owasptop10} OWASP, \emph{Top 10 Web Application Security Risks}, \url{https://owasp.org/www-project-top-ten/}.
-\bibitem{gitleaks} Gitleaks, \emph{Documentation}, \url{https://github.com/gitleaks/gitleaks}.
-\bibitem{semgrep} Semgrep, \emph{Documentation}, \url{https://semgrep.dev/docs/}.
-\bibitem{trivy} Aqua Security, \emph{Trivy Documentation}, \url{https://trivy.dev/}.
-\bibitem{cisdocker} Center for Internet Security, \emph{CIS Docker Benchmark}, \url{https://www.cisecurity.org/benchmark/docker}.
-\bibitem{ssdf} NIST, \emph{Secure Software Development Framework (SP 800-218)}, \url{https://csrc.nist.gov/projects/ssdf}.
-\bibitem{ghhardening} GitHub, \emph{Security hardening for GitHub Actions}, \url{https://docs.github.com/actions/security-guides/security-hardening-for-github-actions}.
+\bibitem{owaspcicd} OWASP, \emph{OWASP Top 10 CI/CD Security Risks}, 2022.
+  \url{https://owasp.org/www-project-top-10-ci-cd-security-risks/}
+\bibitem{cicdgoat} Cider Security / Palo Alto Networks, \emph{CI/CD Goat --- A deliberately
+  vulnerable CI/CD environment}. \url{https://github.com/cider-security-research/cicd-goat}
+\bibitem{owasptop10} OWASP, \emph{OWASP Top 10 (Web Application Security Risks)}, 2021.
+  \url{https://owasp.org/Top10/}
+\bibitem{gitleaks} Gitleaks, \emph{Detect hardcoded secrets in git repos}.
+  \url{https://github.com/gitleaks/gitleaks}
+\bibitem{semgrep} Semgrep, \emph{Static analysis for finding bugs and security issues}.
+  \url{https://semgrep.dev/}
+\bibitem{trivy} Aqua Security, \emph{Trivy --- vulnerability \& misconfiguration scanner}.
+  \url{https://trivy.dev/}
+\bibitem{cisdocker} Center for Internet Security, \emph{CIS Docker Benchmark}.
+  \url{https://www.cisecurity.org/benchmark/docker}
+\bibitem{nistssdf} NIST, \emph{SP 800-218 --- Secure Software Development Framework (SSDF)}, 2022.
+  \url{https://csrc.nist.gov/pubs/sp/800/218/final}
+\bibitem{ghhardening} GitHub, \emph{Security hardening for GitHub Actions}.
+  \url{https://docs.github.com/actions/security-guides/security-hardening-for-github-actions}
 \end{thebibliography}
+
+% ===================== Annexes =====================
+\appendix
+\section{Annexe --- Politique du \emph{gate} (extrait \texttt{devsecops.yml})}
+\begin{lstlisting}
+severity-gate:
+  name: Gate criticité (CRITICAL/HIGH)
+  needs: [ deps-trivy ]
+  steps:
+    - uses: aquasecurity/trivy-action@ed142fd...  # épinglé SHA (v0.36.0)
+      with:
+        scan-type: fs
+        scan-ref: ${{ env.APP_PATH }}
+        scanners: vuln,misconfig
+        severity: CRITICAL
+        ignore-unfixed: true
+        exit-code: '1'   # bloque la release sur CRITICAL corrigeable
+\end{lstlisting}
+
+\section{Annexe --- Liste des preuves}
+\begin{itemize}[nosep]
+  \item \texttt{security/gitleaks/} --- secrets (LAB + APP, before/after).
+  \item \texttt{security/semgrep/} --- SAST (before/after).
+  \item \texttt{security/trivy/} --- dépendances, misconfig, image.
+  \item \texttt{evidence/before/} --- inventaire, reconnaissance, sonde IAM.
+  \item \texttt{evidence/pipeline-demo/} --- logs des runs fail/pass + URLs.
+  \item \texttt{attacks/pipeline-injection/} --- surface PPE (white-rabbit).
+  \item \texttt{reports/before-after/comparison.json} --- mesures BEFORE/AFTER.
+\end{itemize}
+
+\section{Annexe --- Runs CI de référence}
+\begin{itemize}[nosep]
+  \item Run FAIL (gate bloque) :
+  \url{https://github.com/itsayaah20/devsecops-penetration-testing/actions/runs/52022796066}
+  \item Run PASS (après correction) :
+  \url{https://github.com/itsayaah20/devsecops-penetration-testing/actions/runs/52023132303}
+\end{itemize}
 
 \end{document}
