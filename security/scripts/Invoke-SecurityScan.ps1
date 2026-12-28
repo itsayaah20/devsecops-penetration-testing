@@ -46,6 +46,13 @@ try {
     }
 
     Write-Host "[*] Exécution de $Tool via Docker..." -ForegroundColor Cyan
+    # Les outils écrivent des bannières sur stderr et peuvent sortir en code != 0
+    # lorsqu'ils TROUVENT des problèmes. Sous $ErrorActionPreference='Stop', PowerShell
+    # traiterait ce stderr comme une erreur fatale et interromprait le scan. On bascule
+    # donc en 'Continue' autour de l'appel Docker : le succès est jugé sur la PRÉSENCE
+    # du rapport JSON (Test-Path ci-dessous), pas sur stderr.
+    $savedEAP = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     switch ($Tool) {
         'gitleaks' {
             docker run --rm -v "${srcDir}:/scan:ro" -v "${outDir}:/out" `
@@ -71,6 +78,7 @@ try {
                 aquasec/trivy:latest image --format json --output "/out/$reportName" $Source | Out-Host
         }
     }
+    $ErrorActionPreference = $savedEAP
 
     $produced = Join-Path $outDir $reportName
     if (Test-Path $produced) {
